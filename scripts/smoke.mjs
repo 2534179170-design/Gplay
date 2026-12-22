@@ -90,6 +90,31 @@ try {
   await page.waitForSelector('.hero')
   await page.waitForSelector('img.large', { timeout: 35000 })
   await snap('detail')
+  await page.getByText('纠正匹配', { exact: true }).click()
+  await page.locator('dialog input').fill('planetarian')
+  await page.locator('.source-picker button').last().click()
+  const candidate = page.locator('.candidate').filter({ hasText: '小小的星之梦' }).first()
+  await candidate.waitFor({ timeout: 30000 })
+  await snap('sources')
+  await candidate.click()
+  await page.waitForFunction(
+    () => document.querySelector('.score')?.textContent.includes('VNDB'),
+    null,
+    { timeout: 30000 },
+  )
+  await page.waitForSelector('img.large', { timeout: 15000 })
+  const matched = (await api('library')).games[0]
+  assert.equal(matched.subject, -34)
+  assert.ok(matched.score > 0 && matched.score <= 10 && matched.summary && matched.cover)
+  await page.locator('.controls button').last().click()
+  await page.waitForFunction(
+    async (last) => {
+      const g = await window.__TAURI_INTERNALS__.invoke('library')
+      return g.games[0].updated > last && g.games[0].subject === -34
+    },
+    matched.updated,
+    { timeout: 30000 },
+  )
   await page.locator('.hero .primary').click()
   await page.waitForSelector('.on')
   await page.locator('[title="切换收藏"]').click()
@@ -111,7 +136,7 @@ try {
     tags: g.tags,
     status: g.status,
   })
-  assert.equal(g.name, '星之梦')
+  assert.ok(g.name.includes('星之梦'))
   assert.ok(g.fav)
   assert.equal(g.status, 1)
   assert.equal(g.tags[0], '短篇')

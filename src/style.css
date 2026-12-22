@@ -861,3 +861,19 @@ form input {
     height: 64px;
   }
 }
+.source-picker {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 16px;
+  border-radius: 12px;
+  background: #0002;
+}
+.source-picker button {
+  font-size: 13px;
+  flex: auto;
+  padding: 8px 5px;
+}
+.score {
+  flex-wrap: wrap;
+}

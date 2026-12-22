@@ -3,6 +3,7 @@ mod bangumi;
 mod library;
 mod monitor;
 mod store;
+mod vndb;
 use std::sync::Mutex;
 use tauri::{
     menu::{Menu, MenuItem},

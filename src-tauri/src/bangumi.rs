@@ -20,7 +20,9 @@ pub fn client() -> Res<Client> {
 }
 #[derive(Clone, Serialize, Debug)]
 pub struct Choice {
-    pub id: u64,
+    pub id: i64,
+    #[serde(skip)]
+    pub names: Vec<String>,
     pub name: String,
     pub original: String,
     pub date: String,
@@ -46,7 +48,8 @@ fn parse(v: &Value) -> Option<Choice> {
         .into();
     let rating = &v["rating"];
     Some(Choice {
-        id: v["id"].as_u64()?,
+        id: v["id"].as_i64().filter(|n| *n > 0)?,
+        names: vec![],
         name: if cn.is_empty() { original.clone() } else { cn },
         original,
         date: s("date"),
@@ -70,11 +73,15 @@ fn request(r: reqwest::blocking::RequestBuilder) -> Res<Value> {
         .and_then(|r| r.json())
         .map_err(|_| "资料暂不可用，稍后可重试。".into())
 }
-pub fn search(c: &Client, title: &str) -> Res<Vec<Choice>> {
+pub fn keyword(title: &str) -> Res<&str> {
     let title = title.trim();
     if title.is_empty() || title.contains('\\') || title.starts_with('/') || title.contains(":/") {
         return Err("请输入作品名称。".into());
     }
+    Ok(title)
+}
+pub fn search(c: &Client, title: &str) -> Res<Vec<Choice>> {
+    let title = keyword(title)?;
     let v = request(
         c.post(format!("{API}/search/subjects?limit=16"))
             .json(&json!({"keyword":title,"filter":{"type":[4]}})),
@@ -92,20 +99,20 @@ fn norm(s: &str) -> String {
         .filter(|c| !c.is_whitespace())
         .collect()
 }
-fn identify(title: &str, items: Vec<Choice>) -> Res<u64> {
+fn identify(title: &str, items: Vec<Choice>) -> Res<i64> {
     if items.is_empty() {
         return Err("未找到资料，可修改关键词再试。".into());
     }
     let t = norm(title);
-    let mut exact = items
-        .iter()
-        .filter(|i| norm(&i.name) == t || norm(&i.original) == t);
+    let mut exact = items.iter().filter(|i| {
+        norm(&i.name) == t || norm(&i.original) == t || i.names.iter().any(|s| norm(s) == t)
+    });
     match (exact.next(), exact.next()) {
         (Some(one), None) => Ok(one.id),
         _ => Err("有相近作品，请确认匹配。".into()),
     }
 }
-fn image(c: &Client, url: &str, dir: &Path, id: u64) -> Option<String> {
+fn image(c: &Client, url: &str, dir: &Path, id: i64) -> Option<String> {
     if url.is_empty() {
         return None;
     }
@@ -135,11 +142,27 @@ fn retrieve(c: &Client, job: &Job, g: &Game, root: &Path) -> Res<(Choice, Option
     } else if g.subject != 0 {
         g.subject
     } else {
-        identify(&g.title, search(c, &g.title)?)?
+        let primary = search(c, &g.title);
+        let has_candidates = primary.as_ref().is_ok_and(|items| !items.is_empty());
+        match primary.and_then(|items| identify(&g.title, items)) {
+            Ok(id) => id,
+            Err(e) => {
+                let secondary = crate::vndb::search(c, &g.title);
+                match secondary.and_then(|items| identify(&g.title, items)) {
+                    Ok(id) => id,
+                    Err(_) if has_candidates => return Err(e),
+                    Err(fallback) => return Err(fallback),
+                }
+            }
+        }
     };
-    let item = parse(&request(c.get(format!("{API}/subjects/{id}")))?)
-        .filter(|x| x.id == id)
-        .ok_or("没有适用的公开游戏资料。")?;
+    let item = if id < 0 {
+        crate::vndb::by_id(c, id)?
+    } else {
+        parse(&request(c.get(format!("{API}/subjects/{id}")))?)
+            .filter(|x| x.id == id)
+            .ok_or("没有适用的公开游戏资料。")?
+    };
     let file = image(c, &item.cover, root, id);
     Ok((item, file))
 }
@@ -239,6 +262,20 @@ mod tests {
         };
         assert!(!due(&g, WEEK + 776));
         assert!(due(&g, WEEK + 777))
+    }
+    #[test]
+    #[ignore]
+    fn automatic_secondary_lookup() {
+        let c = client().unwrap();
+        let g = Game {
+            title: "planetarian ~Dream of Little Star~".into(),
+            ..Default::default()
+        };
+        let root = std::env::temp_dir().join(format!("Gplay-fallback-{}", now()));
+        std::fs::create_dir_all(root.join("Covers")).unwrap();
+        let (item, file) = retrieve(&c, &Job { id: 1, subject: 0 }, &g, &root).unwrap();
+        assert_eq!(item.id, -34);
+        assert!(file.is_some());
     }
     #[test]
     #[ignore]

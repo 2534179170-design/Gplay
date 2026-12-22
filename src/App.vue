@@ -331,13 +331,20 @@ async function retry(r) {
   await load()
 }
 let lookup = 0
+const source = ref('auto')
+const sources = { auto: '自动补查', bgm: '番组计划', vndb: 'VNDB（视觉小说数据库）' }
+const provider = (id) => (id < 0 ? 'VNDB（视觉小说数据库）' : '番组计划')
+function changeSource(key) {
+  source.value = key
+  if (keyword.value.trim()) find()
+}
 async function find() {
   let s = ++lookup
   notice.value = ''
   choices.value = []
   looking.value = true
   try {
-    const items = await invoke('search', { keyword: keyword.value })
+    const items = await invoke('search', { keyword: keyword.value, source: source.value })
     if (s === lookup) {
       choices.value = items
       if (!items.length) notice.value = '没有找到匹配的游戏，请换个名称。'
@@ -349,6 +356,7 @@ async function find() {
   }
 }
 function match() {
+  source.value = detail.value.subject < 0 ? 'vndb' : 'auto'
   keyword.value = name(detail.value)
   modal('match')
   find()
@@ -516,7 +524,9 @@ onMounted(async () => {
                 </div>
                 <b class="cut" :title="name(g)">{{ name(g) }}</b>
                 <div class="meta">
-                  <span><Star />{{ g.score ? g.score.toFixed(1) : '暂无评分' }}</span
+                  <span :title="g.subject ? provider(g.subject) : ''"
+                    ><Star />{{ g.score ? g.score.toFixed(1) : '暂无评分'
+                    }}{{ g.subject < 0 ? ' · VNDB' : '' }}</span
                   ><span><Clock3 />{{ pretty(g.seconds) }}</span>
                 </div>
               </button>
@@ -538,8 +548,11 @@ onMounted(async () => {
             <div v-else class="large placeholder"><Gamepad2 />{{ detail.title }}</div>
             <div class="info">
               <span class="score"
-                ><Star />{{ detail.score ? detail.score.toFixed(1) : '暂无评分' }} <small>番组计划</small
-                ><span v-if="detail.date">{{ detail.date }}</span></span
+                ><Star />{{ detail.score ? detail.score.toFixed(1) : '暂无评分' }}
+                <small v-if="detail.subject">{{ provider(detail.subject) }}</small><span
+                  v-if="detail.date"
+                  >{{ detail.date }}</span
+                ></span
               >
               <h2>{{ name(detail) }}</h2>
               <p v-if="detail.original && detail.original !== name(detail)">{{ detail.original }}</p>
@@ -589,7 +602,7 @@ onMounted(async () => {
             <h3>作品简介</h3>
             <p>{{ detail.summary || '暂无简介' }}</p>
             <small v-if="detail.updated"
-              >资料来自番组计划 · 更新于
+              >资料来自{{ provider(detail.subject) }} · 更新于
               {{ new Date(detail.updated).toLocaleDateString('zh-CN') }}</small
             >
           </section>
@@ -679,7 +692,10 @@ onMounted(async () => {
             ><ChevronRight />
           </button>
           <h3>游戏库资料</h3>
-          <p>每七天自动更新一次。只用游戏名称或条目编号查询番组计划，游玩记录保存在本机。</p>
+          <p>
+            每七天按原来源刷新。用名称或条目编号查询番组计划和
+            VNDB（视觉小说数据库），游玩记录保存在本机。
+          </p>
           <button class="glass" :disabled="!games.length" @click="refresh(true)">
             <RefreshCw :class="{ spin: db.pending.length }" />刷新全部资料
           </button>
@@ -754,6 +770,17 @@ onMounted(async () => {
         </template>
         <template v-if="panel === 'match' && detail">
           <h2>匹配作品</h2>
+          <div class="source-picker">
+            <button
+              v-for="(label, key) in sources"
+              :key="key"
+              :class="{ active: source === key }"
+              :aria-pressed="source === key"
+              @click="changeSource(key)"
+            >
+              {{ label }}
+            </button>
+          </div>
           <form @submit.prevent="find" class="row">
             <input v-model="keyword" placeholder="输入作品名称" /><button
               class="primary"
@@ -762,7 +789,9 @@ onMounted(async () => {
               <Search />搜索
             </button>
           </form>
-          <p v-if="looking">正在搜索番组计划…</p>
+          <p v-if="looking">正在查询游戏资料…</p>
+          <p v-else-if="source === 'auto'">优先查番组计划，无结果时自动补查。也可切换来源。</p>
+          <p v-else-if="source === 'vndb'">仅展示有全年龄正式版的作品。评分按十分制显示。</p>
           <p v-if="notice">{{ notice }}</p>
           <div class="rows">
             <button class="item candidate" v-for="c in choices" :key="c.id" @click="bind(c)">
@@ -772,7 +801,10 @@ onMounted(async () => {
               <div class="grow">
                 <b>{{ c.name }}</b>
                 <p v-if="c.original !== c.name">{{ c.original }}</p>
-                <small>{{ c.date || '日期未知' }} · {{ c.score || '暂无评分' }}</small>
+                <small
+                  >{{ c.id < 0 ? 'VNDB' : '番组计划' }} · {{ c.date || '日期未知' }} ·
+                  {{ c.score ? c.score.toFixed(1) : '暂无评分' }}</small
+                >
               </div>
               <ChevronRight />
             </button>

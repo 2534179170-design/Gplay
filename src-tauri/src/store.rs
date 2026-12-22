@@ -52,7 +52,8 @@ pub struct Game {
     pub status: u8,
     pub fav: bool,
     pub tags: Vec<String>,
-    pub subject: u64,
+    // Preserve existing Bangumi IDs. Negative values encode VNDB entries; zero is unbound.
+    pub subject: i64,
     pub name: String,
     pub original: String,
     pub summary: String,
@@ -72,7 +73,7 @@ pub struct Game {
 #[derive(Clone, PartialEq)]
 pub struct Job {
     pub id: i64,
-    pub subject: u64,
+    pub subject: i64,
 }
 pub struct Db {
     pub con: Connection,
@@ -159,7 +160,7 @@ impl Db {
         self.queue(id, 0);
         Ok((id, true))
     }
-    pub fn queue(&mut self, id: i64, subject: u64) {
+    pub fn queue(&mut self, id: i64, subject: i64) {
         let j = Job { id, subject };
         if self.active.as_ref() == Some(&j) || self.jobs.contains(&j) {
             return;

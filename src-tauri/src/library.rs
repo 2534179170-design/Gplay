@@ -219,10 +219,20 @@ pub fn import_game(db: Store, path: String) -> Res<(i64, bool)> {
     lock(&db)?.add(&path, title)
 }
 #[tauri::command]
-pub async fn search(keyword: String) -> Res<Vec<bangumi::Choice>> {
-    tauri::async_runtime::spawn_blocking(move || bangumi::search(&bangumi::client()?, &keyword))
-        .await
-        .map_err(err)?
+pub async fn search(keyword: String, source: Option<String>) -> Res<Vec<bangumi::Choice>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let client = bangumi::client()?;
+        if source.as_deref() == Some("vndb") {
+            return crate::vndb::search(&client, &keyword);
+        }
+        let bgm = bangumi::search(&client, &keyword);
+        if source.as_deref() == Some("bgm") || bgm.as_ref().is_ok_and(|xs| !xs.is_empty()) {
+            return bgm;
+        }
+        crate::vndb::search(&client, &keyword)
+    })
+    .await
+    .map_err(err)?
 }
 pub fn launch(g: &Game) -> Res<()> {
     let p = exe(&g.path)?;
@@ -340,7 +350,7 @@ pub fn action(app: tauri::AppHandle, db: Store, id: i64, op: String, arg: String
             d.jobs.retain(|j| j.id != id)
         }
         "match" => {
-            let subject = arg.parse::<u64>().map_err(err)?;
+            let subject = arg.parse::<i64>().map_err(err)?;
             d.queue(id, subject);
             return Ok(());
         }
