@@ -1,12 +1,14 @@
 import { Resvg } from '@resvg/resvg-js'
 import fs from 'node:fs'
+const png = fs.readFileSync('public/mascot.png').toString('base64')
+const artwork = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024"><image width="1024" height="1024" xlink:href="data:image/png;base64,' + png + '"/></svg>'
 const sizes = [16, 32, 48, 64, 128, 256]
 const h = Buffer.alloc(6 + 16 * sizes.length)
 h[2] = 1
 h[4] = sizes.length
 let offset = h.length
 const list = sizes.map((width, i) => {
-  const data = new Resvg(fs.readFileSync('public/logo.svg'), { fitTo: { mode: 'width', value: width } })
+  const data = new Resvg(artwork, { fitTo: { mode: 'width', value: width } })
     .render()
     .asPng()
   const p = 6 + 16 * i

@@ -76,9 +76,7 @@ fn parse(v: &Value) -> Option<Choice> {
 // Both name lookup and subsequent ID refreshes use the same eligibility rules.
 fn query(c: &Client, selector: Value) -> Res<Vec<Choice>> {
     let req = json!({
-      "filters":["and",selector,
-        ["release","=",["and",["minage","=",0],["official","=",1],["rtype","=","complete"]]],
-        ["release","!=",["minage",">=",16]]],
+      "filters":selector,
       "fields":"title,titles.title,titles.lang,titles.main,released,rating,description,image.url,image.sexual,image.violence",
       "results":16
     });
@@ -110,7 +108,7 @@ pub fn by_id(c: &Client, id: i64) -> Res<Choice> {
     query(c, json!(["id", "=", key]))?
         .into_iter()
         .find(|x| x.id == id)
-        .ok_or("没有适用的全年龄作品资料。".into())
+        .ok_or("没有适用的作品资料。".into())
 }
 #[cfg(test)]
 mod tests {
@@ -126,6 +124,14 @@ mod tests {
         assert!(!x.cover.is_empty());
         v["image"]["sexual"] = Value::Null;
         assert!(parse(&v).unwrap().cover.is_empty());
+    }
+    #[test]
+    #[ignore]
+    fn all_ratings_lookup() {
+        let c = crate::bangumi::client().unwrap();
+        let items = search(&c, "Fate/stay night").unwrap();
+        assert!(items.iter().any(|x| x.id == -11));
+        assert_eq!(by_id(&c, -11).unwrap().id, -11);
     }
     #[test]
     #[ignore]

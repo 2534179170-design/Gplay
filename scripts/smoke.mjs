@@ -22,6 +22,25 @@ const env = {
 let app, browser, page
 const api = (cmd, args = {}) =>
   page.evaluate(([c, a]) => window.__TAURI_INTERNALS__.invoke(c, a), [cmd, args])
+async function checkBackground() {
+  await page.waitForFunction(() => {
+    const c = document.querySelector('.backdrop canvas')
+    if (!c || c.hidden) return false
+    const { naturalWidth: w, naturalHeight: h } = c.previousElementSibling
+    const scale =
+      w * h <= 156250 &&
+      (4 * w < c.clientWidth * devicePixelRatio || 4 * h < c.clientHeight * devicePixelRatio)
+        ? 8
+        : w * h <= 625000
+          ? 4
+          : 2
+    return c.width === w * scale && c.height === h * scale
+  })
+  assert.equal(
+    await page.locator('.summary').evaluate((el) => getComputedStyle(el).backdropFilter),
+    'none',
+  )
+}
 async function start() {
   app = spawn(exe, [], { cwd: root, windowsHide: true, env })
   let addr = 'http://127.0.0.1:' + port
@@ -58,6 +77,8 @@ try {
   await start()
   await page.waitForSelector('.welcome')
   await snap('home')
+  assert.equal(await page.locator('.import-options button').count(), 2)
+  await page.locator('.peek img').evaluate((img) => img.decode())
   const base = () => page.locator('.shell').evaluate((e) => getComputedStyle(e).backgroundColor)
   const normal = await base()
   await page.locator('footer button').first().click()
@@ -73,6 +94,12 @@ try {
   await page.waitForSelector('dialog', { state: 'hidden' })
   await page.setViewportSize({ width: 860, height: 600 })
   await snap('small')
+  await page.locator('footer button').first().click()
+  await page.getByText('纯白', { exact: true }).click()
+  assert.equal(await base(), 'rgb(255, 255, 255)')
+  await page.getByText('保存主题', { exact: true }).click()
+  await page.waitForSelector('dialog', { state: 'hidden' })
+  await snap('white-home')
   const folder = join(root, '样本', '星之梦')
   mkdirSync(folder, { recursive: true })
   const path = join(folder, 'Game.exe')
@@ -89,9 +116,21 @@ try {
   await page.locator('.card').first().click()
   await page.waitForSelector('.hero')
   await page.waitForSelector('img.large', { timeout: 35000 })
+  const background = () => page.getByRole('button', { name: '封面背景' })
+  await checkBackground()
   await snap('detail')
+  await background().click()
+  await page.waitForSelector('.backdrop', { state: 'detached' })
   await page.getByText('纠正匹配', { exact: true }).click()
   await page.locator('dialog input').fill('planetarian')
+  await page.getByText('全游戏检索', { exact: true }).click()
+  for (const site of ['番组计划', 'VNDB']) {
+    await page
+      .locator('.candidate small')
+      .filter({ hasText: site })
+      .first()
+      .waitFor({ timeout: 30000 })
+  }
   await page.locator('.source-picker button').last().click()
   const candidate = page.locator('.candidate').filter({ hasText: '小小的星之梦' }).first()
   await candidate.waitFor({ timeout: 30000 })
@@ -126,6 +165,17 @@ try {
   await page.getByText('完成', { exact: true }).click()
   await page.getByText('返回游戏库').click()
   await snap('library')
+  await page.getByTitle('沉浸视图').click()
+  await page.waitForSelector('.cinema-art canvas:visible')
+  assert.equal(await page.locator('.film-strip button[aria-pressed=true]').count(), 1)
+  await page.getByText('详情', { exact: true }).click()
+  await page.getByText('返回游戏库').click()
+  await page.waitForSelector('.cinema .spotlight')
+  await page.locator('[title="列表视图"]').click()
+  await page.waitForSelector('.compact .list-status')
+  assert.ok(await page.locator('main').evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await snap('list')
+  await page.locator('[title="海报视图"]').click()
   await delay(8500)
   const g = (await api('library')).games[0]
   console.log({
@@ -137,6 +187,7 @@ try {
     status: g.status,
   })
   assert.ok(g.name.includes('星之梦'))
+  await page.waitForSelector('.recent .resume-title')
   assert.ok(g.fav)
   assert.equal(g.status, 1)
   assert.equal(g.tags[0], '短篇')
@@ -167,13 +218,23 @@ try {
   env.NO_PROXY = 'localhost,127.0.0.1'
   await start()
   await page.waitForSelector('.card .poster img')
-  assert.equal(await base(), 'rgb(40, 25, 57)')
+  assert.equal(await base(), 'rgb(255, 255, 255)')
   assert.equal(await page.locator('select[aria-label="游戏排序"]').inputValue(), '游戏名称')
   await page.locator('footer button').first().click()
   await page.getByText('恢复默认', { exact: true }).click()
   await page.getByText('保存主题', { exact: true }).click()
   await page.waitForSelector('dialog', { state: 'hidden' })
   assert.equal(await base(), normal)
+  await snap('mint-library')
+  await page.locator('.card').first().click()
+  await page.waitForSelector('img.large')
+  assert.equal(await background().getAttribute('aria-pressed'), 'false')
+  await background().click()
+  await checkBackground()
+  await delay(4200)
+  await snap('cover-background')
+  await page.getByText('返回游戏库').click()
+  await page.waitForSelector('.backdrop', { state: 'detached' })
   const saved = (await api('library')).games[0]
   assert.deepEqual(before, saved)
   await api('action', { op: 'refresh', id, arg: '' })

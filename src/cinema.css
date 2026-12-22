@@ -1,0 +1,302 @@
+/* 沉浸视图的画面延伸到导航和窗口栏下，弹窗仍使用用户选择的主题。 */
+.shell.cinema {
+  position: relative;
+  isolation: isolate;
+  background: #101422;
+}
+.cinema-art,
+.cinema-art::after,
+.cinema-art img,
+.cinema-art canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cinema-art {
+  z-index: -1;
+  overflow: hidden;
+  background: linear-gradient(120deg, #101523, #254745 65%, #886074);
+}
+.cinema-art img,
+.cinema-art canvas {
+  object-fit: cover;
+  object-position: 50% 24%;
+}
+.cinema-art.portrait img,
+.cinema-art.portrait canvas {
+  left: auto;
+  width: clamp(62%, 110vh, 80%);
+  mask-image: linear-gradient(90deg, transparent, #000 43%);
+}
+.cinema-art > svg {
+  position: absolute;
+  right: 10%;
+  top: 8%;
+  width: 40%;
+  height: 55%;
+  color: #ffffff19;
+  stroke-width: 0.65;
+}
+.cinema-art::after {
+  content: '';
+  background:
+    linear-gradient(90deg, #080b14ec, #0b0d18ad 30%, transparent 79%),
+    linear-gradient(180deg, #070a16aa, transparent 26%, #090d1b0a 42%, #080a14af 65%, #080a14c9 80%, #070912f2);
+}
+.shell.cinema :is(aside, .body, header) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #fff;
+  --text: #f2f3f8;
+  --dim: #ccd0db;
+  --line: #ffffff26;
+  --lav: #a4f2d7;
+}
+.shell.cinema aside {
+  width: 74px;
+  padding: 0 9px;
+}
+.cinema .brand {
+  padding: 0;
+  justify-content: center;
+}
+.cinema .brand span,
+.cinema nav small,
+.cinema nav span,
+.cinema nav h4:not(:has(button)) {
+  display: none;
+}
+.cinema nav {
+  padding: 0 4px;
+  align-content: center;
+}
+.cinema nav h4 {
+  font-size: 0;
+  margin: 4px 0;
+  height: 36px;
+  justify-content: center;
+}
+.cinema nav h4 button {
+  width: 100%;
+  height: 100%;
+}
+.cinema nav > button,
+.cinema footer button {
+  font-size: 0;
+  gap: 0;
+  justify-content: center;
+  padding: 0;
+  color: #ffffffad;
+}
+.cinema nav > button:nth-child(3) {
+  margin-top: 10px;
+}
+.cinema nav svg,
+.cinema footer svg {
+  width: 20px;
+  height: 20px;
+  color: inherit;
+}
+.cinema footer {
+  flex-direction: column;
+  padding: 10px 4px;
+  border: 0;
+}
+.shell.cinema nav button.active {
+  background: #ffffff21 !important;
+  color: #fff !important;
+  box-shadow: none;
+}
+.shell.cinema :is(aside, .body) button:hover {
+  background: #ffffff24;
+  color: #fff;
+}
+.shell.cinema header {
+  margin: 0;
+  padding-left: 20px;
+}
+.shell.cinema .search,
+.shell.cinema .view-switch,
+.shell.cinema .body .glass {
+  color: #fff;
+  background: #16192755;
+  border: 1px solid #ffffff38;
+}
+.cinema .search {
+  width: clamp(200px, 23vw, 340px);
+}
+.shell.cinema .search input,
+.shell.cinema .search input::placeholder {
+  color: #fff;
+}
+.shell.cinema .body .primary {
+  background: #fff;
+  color: #121929;
+}
+.shell.cinema .body .primary:hover {
+  background: #d5ffed;
+}
+.shell.cinema .body .close:hover {
+  background: #b53052;
+}
+.cinema main {
+  display: flex;
+  flex-direction: column;
+  padding: 0 3vw 2.5vh 20px;
+}
+.cinema .spotlight {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding-bottom: 1vh;
+  max-width: 54%;
+  text-shadow: 0 2px 15px #0006;
+}
+.spotlight h2 {
+  font-size: clamp(31px, 3.8vw, 64px);
+  text-wrap: balance;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.spotlight p {
+  max-width: 100%;
+  margin-top: 6px;
+  opacity: 0.9;
+}
+.film-meta,
+.film-meta span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.film-meta {
+  margin: 20px 0 26px;
+  gap: 18px;
+  font-size: 14px;
+  color: #f5f6fa;
+  flex-wrap: wrap;
+}
+.film-meta svg {
+  width: 16px;
+  height: 16px;
+}
+.film-meta .lucide-star {
+  color: #ffdc89;
+}
+.spotlight button {
+  height: 42px;
+  border-radius: 9px;
+}
+.spotlight .primary {
+  padding: 0 24px;
+}
+.cinema .bar {
+  margin: 0 0 9px;
+  flex: none;
+}
+.cinema h1 {
+  font-size: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.cinema h1:before {
+  content: '';
+  width: 3px;
+  height: 16px;
+  background: #a4f2d7;
+  border-radius: 3px;
+}
+.cinema .sort {
+  color: #fff;
+}
+.cinema .sort option {
+  color: CanvasText;
+  background: Canvas;
+}
+.shell.cinema .view-switch button[aria-pressed='true'] {
+  background: #ffffff38 !important;
+  color: #fff;
+}
+.film-row {
+  position: relative;
+  flex: none;
+}
+.film-strip {
+  display: flex;
+  gap: 12px;
+  padding: 5px;
+  margin: 0 -5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-padding: 5px;
+}
+.film-strip button {
+  height: clamp(146px, 28vh, 330px);
+  aspect-ratio: 0.72;
+  flex: none;
+  overflow: hidden;
+  filter: brightness(0.76);
+  position: relative;
+  border-radius: 9px;
+  background: #202636;
+}
+.film-strip button:hover,
+.film-strip button:focus-visible,
+.film-strip button[aria-pressed='true'] {
+  filter: none;
+}
+.film-strip button[aria-pressed='true'] {
+  outline: 3px solid #fff;
+  outline-offset: 1px;
+}
+.film-strip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.film-strip .placeholder {
+  position: absolute;
+  inset: 0;
+  padding: 10px;
+}
+.film-prev,
+.film-next {
+  position: absolute;
+  top: calc(50% - 18px);
+  width: 32px;
+  height: 36px;
+  z-index: 1;
+  background: #11162388;
+  color: white;
+}
+.film-prev {
+  left: -16px;
+}
+.film-next {
+  right: -16px;
+}
+.cinema .blank {
+  flex: 1;
+}
+@media (max-height: 680px) {
+  .cinema .spotlight h2 {
+    font-size: 32px;
+  }
+  .film-meta {
+    margin: 12px 0 18px;
+  }
+  .cinema nav > button {
+    min-height: 32px;
+  }
+}

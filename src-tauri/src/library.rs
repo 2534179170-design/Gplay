@@ -22,7 +22,12 @@ pub fn library(db: Store) -> Res<Value> {
     Ok(json!({"games":d.library()?,"tags":d.tags()?,"pending":pending,"warning":d.warning}))
 }
 #[tauri::command]
-pub fn setting(db: Store, sort: Option<String>, theme: Option<String>) -> Res<Value> {
+pub fn setting(
+    db: Store,
+    sort: Option<String>,
+    theme: Option<String>,
+    cover_background: Option<bool>,
+) -> Res<Value> {
     let guard = lock(&db)?;
     let file = guard.root.join("Settings.json");
     let mut config = std::fs::read(&file)
@@ -30,7 +35,10 @@ pub fn setting(db: Store, sort: Option<String>, theme: Option<String>) -> Res<Va
         .and_then(|v| serde_json::from_slice::<Value>(&v).ok())
         .filter(Value::is_object)
         .unwrap_or_else(|| json!({}));
-    if sort.is_some() || theme.is_some() {
+    if sort.is_some() || theme.is_some() || cover_background.is_some() {
+        if let Some(enabled) = cover_background {
+            config["coverBackground"] = json!(enabled);
+        }
         if let Some(s) = sort {
             config["sort"] = json!(s)
         }
@@ -238,6 +246,7 @@ pub fn launch(g: &Game) -> Res<()> {
     let p = exe(&g.path)?;
     let dir = Path::new(&p).parent().ok_or("找不到游戏目录。")?;
     std::process::Command::new(&p)
+        .env_remove("GPLAY_BGM_TOKEN")
         .current_dir(dir)
         .spawn()
         .map_err(|e| format!("启动失败，请检查游戏文件和权限。{e}"))?;
@@ -290,6 +299,32 @@ pub fn action(app: tauri::AppHandle, db: Store, id: i64, op: String, arg: String
     }
     let mut g = d.get(id)?;
     match op.as_str() {
+        "wallpaper" => {
+            let old = std::mem::take(&mut g.wallpaper);
+            let dir = d.root.join("Covers");
+            if !arg.is_empty() {
+                if arg.len() > 28_000_000 {
+                    return Err("背景图片不能超过 20 MB。".into());
+                }
+                let bytes = base64::engine::general_purpose::STANDARD
+                    .decode(&arg)
+                    .map_err(err)?;
+                if bytes.len() > 20 * 1024 * 1024
+                    || !(bytes.starts_with(b"\x89PNG\r\n\x1a\n")
+                        || bytes.starts_with(&[255, 216, 255])
+                        || (bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP")))
+                {
+                    return Err("请选择不超过 20 MB 的 PNG、JPEG 或 WebP 图片。".into());
+                }
+                g.wallpaper = format!("0-{id}-{}.img", now());
+                std::fs::write(dir.join(&g.wallpaper), bytes).map_err(err)?;
+            }
+            d.save(&g)?;
+            if old != g.wallpaper && old.starts_with("0-") && bangumi::safe_cover(&old) {
+                let _ = std::fs::remove_file(dir.join(old));
+            }
+            return Ok(());
+        }
         "play" => {
             if d.live.contains(&id) {
                 return Err("游戏已在运行。".into());
@@ -368,6 +403,9 @@ pub fn action(app: tauri::AppHandle, db: Store, id: i64, op: String, arg: String
             d.jobs.retain(|j| j.id != id);
             if bangumi::safe_cover(&g.cover) {
                 let _ = std::fs::remove_file(d.root.join("Covers").join(&g.cover));
+            }
+            if g.wallpaper.starts_with("0-") && bangumi::safe_cover(&g.wallpaper) {
+                let _ = std::fs::remove_file(d.root.join("Covers").join(&g.wallpaper));
             }
             return Ok(());
         }

@@ -31,18 +31,22 @@ pub struct Choice {
     pub summary: String,
 }
 fn parse(v: &Value) -> Option<Choice> {
-    if v["type"] != 4 || v["nsfw"] != false {
+    if v["type"] != 4 {
         return None;
     }
     let s = |k: &str| v[k].as_str().unwrap_or("").trim().to_owned();
     let original = s("name");
     let cn = s("name_cn");
-    let cover = ["large", "common", "medium"]
-        .iter()
-        .find_map(|k| {
-            v["images"][*k]
-                .as_str()
-                .filter(|u| u.starts_with("https://lain.bgm.tv/"))
+    let cover = (v["nsfw"] == false)
+        .then(|| {
+            ["large", "common", "medium"]
+                .iter()
+                .find_map(|k| {
+                    v["images"][*k]
+                        .as_str()
+                        .filter(|u| u.starts_with("https://lain.bgm.tv/"))
+                })
+                .unwrap_or_default()
         })
         .unwrap_or_default()
         .into();
@@ -63,9 +67,16 @@ fn parse(v: &Value) -> Option<Choice> {
     })
 }
 fn request(r: reqwest::blocking::RequestBuilder) -> Res<Value> {
+    let r = match std::env::var("GPLAY_BGM_TOKEN") {
+        Ok(token) if !token.trim().is_empty() => r.bearer_auth(token.trim()),
+        _ => r,
+    };
     let resp = r
         .send()
         .map_err(|_| "暂时连不上番组计划，已保留本地资料。")?;
+    if resp.status().as_u16() == 401 {
+        return Err("番组计划授权失败，请检查或移除 GPLAY_BGM_TOKEN。".into());
+    }
     if resp.status().as_u16() == 429 {
         return Err("请求较多，请稍后重试。".into());
     }
@@ -84,7 +95,7 @@ pub fn search(c: &Client, title: &str) -> Res<Vec<Choice>> {
     let title = keyword(title)?;
     let v = request(
         c.post(format!("{API}/search/subjects?limit=16"))
-            .json(&json!({"keyword":title,"filter":{"type":[4]}})),
+            .json(&json!({"keyword":title,"filter":{"type":[4],"nsfw":true}})),
     )?;
     Ok(v["data"]
         .as_array()
@@ -249,7 +260,10 @@ mod tests {
         assert!(identify("Test", vec![c.clone(), c.clone()]).is_err());
         assert!(identify("Te", vec![c]).is_err());
         v["nsfw"] = json!(true);
-        assert!(parse(&v).is_none());
+        v["images"] = json!({"large":"https://lain.bgm.tv/test.jpg"});
+        assert!(parse(&v).unwrap().cover.is_empty());
+        v["nsfw"] = Value::Null;
+        assert!(parse(&v).is_some());
         v["nsfw"] = json!(false);
         v["type"] = json!(2);
         assert!(parse(&v).is_none());

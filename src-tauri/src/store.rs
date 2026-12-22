@@ -59,6 +59,7 @@ pub struct Game {
     pub summary: String,
     pub score: f64,
     pub cover: String,
+    pub wallpaper: String,
     pub date: String,
     pub updated: i64,
     pub hint: String,

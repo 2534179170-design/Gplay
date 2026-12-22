@@ -1,4 +1,5 @@
 <script setup>
+import { enhanceCover, vCoverSize } from './upscale.js'
 import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWindow } from '@tauri-apps/api/window'
@@ -30,10 +31,14 @@ import {
   Tag,
   ScanSearch,
   Power,
-  Sparkles,
+  LayoutGrid,
+  GalleryHorizontalEnd,
+  ChevronLeft,
+  List,
   ArrowDownWideNarrow,
   LoaderCircle,
   ImageOff,
+  Wallpaper,
   Pencil,
   ArrowRight,
   Gamepad2,
@@ -41,11 +46,10 @@ import {
   Palette,
   RotateCcw,
 } from 'lucide-vue-next'
-import Night from './Night.vue'
 import { themes, paletteFor } from './themes.js'
 
 const win = getCurrentWindow()
-const status = ['未开始', '游玩中', '已通关', '暂时搁置']
+const status = ['未开始', '在玩', '已通关', '搁置']
 const icons = [Circle, CirclePlay, CheckCircle2, PauseCircle]
 const sorts = ['最近游玩', '最近添加', '游戏名称', '游玩时长', '作品评分']
 const db = ref({ games: [], tags: [], pending: [] }),
@@ -76,12 +80,13 @@ const filter = (g, id) =>
   (typeof id === 'string' && id.startsWith('tag:') && g.tags.includes(id.slice(4)))
 const count = (id) => games.value.filter((g) => filter(g, id)).length
 const nav = computed(() => [
-  ['all', '全部游戏', LibraryBig],
-  ['fav', '我的收藏', Heart],
+  ['all', '全部', LibraryBig],
+  ['fav', '收藏', Heart],
   ...(count('wait') ? [['wait', '待匹配', ScanSearch]] : []),
 ])
 const title = computed(
   () =>
+    (active.value === 'all' && '全部游戏') ||
     nav.value.find((a) => a[0] === active.value)?.[1] ||
     status[active.value] ||
     String(active.value).slice(4),
@@ -110,9 +115,104 @@ const list = computed(() =>
       }
     }),
 )
+const view = ref(localStorage.getItem('library-view') || 'grid')
+const compact = computed(() => view.value === 'list')
+const cinema = computed(() => view.value === 'cinema' && !detail.value && games.value.length > 0)
+const featuredId = ref(null)
+const featured = computed(() => list.value.find((g) => g.id === featuredId.value) || list.value[0])
+const strip = ref()
+watch(view, (mode) => {
+  localStorage.setItem('library-view', mode)
+  main.value.scrollTop = 0
+})
+watch([cinema, () => featured.value?.id, sort], async () => {
+  await nextTick()
+  strip.value
+    ?.querySelector('[aria-pressed="true"]')
+    ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+})
+function showArtwork(event) {
+  const img = event.currentTarget
+  img.parentElement.classList.toggle('portrait', img.naturalHeight > img.naturalWidth)
+  enhanceCover(event)
+}
+function stepGame(delta) {
+  if (!featured.value) return
+  const index = list.value.indexOf(featured.value)
+  featuredId.value = list.value[(index + delta + list.value.length) % list.value.length].id
+}
+function wheelStrip(e) {
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+    e.preventDefault()
+    strip.value.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 32 : 1)
+  }
+}
+const recent = computed(() => {
+  if (active.value !== 'all' || query.value) return null
+  return games.value.reduce((best, g) => {
+    if (!best || g.last > best.last || (g.last === best.last && g.id > best.id)) return g
+    return best
+  }, null)
+})
+const coverBackground = ref(true)
+const backgroundGame = computed(() => detail.value || (cinema.value && featured.value))
+const customImage = ref('')
+const backgroundFile = computed(() => backgroundGame.value?.wallpaper)
+watch(backgroundFile, async (file, _, onCleanup) => {
+  customImage.value = ''
+  if (!file) return
+  let current = true
+  onCleanup(() => (current = false))
+  try {
+    const url = await invoke('cover', { file })
+    if (current) customImage.value = url
+  } catch {
+    if (current) msg('高清背景读取失败，已切回游戏封面')
+  }
+})
+const artwork = computed(() => customImage.value || covers[backgroundGame.value?.cover])
+const artworkKey = computed(() =>
+  customImage.value ? backgroundFile.value : backgroundGame.value?.cover,
+)
+const backdrop = computed(() => coverBackground.value && detail.value && artwork.value)
+const wallpaperPicker = ref()
+async function setWallpaper(event) {
+  const file = event.target.files[0]
+  event.target.value = ''
+  if (!file || !detail.value) return
+  const id = detail.value.id
+  if (file.size > 20 * 1024 * 1024) return msg('背景图片不能超过 20 MB')
+  try {
+    const image = new Image()
+    const reader = new FileReader()
+    const url = await new Promise((resolve, reject) => {
+      reader.onload = () => resolve(reader.result)
+      reader.onerror = reject
+      reader.readAsDataURL(file)
+    })
+    image.src = url
+    await image.decode()
+    if (await act('wallpaper', url.split(',')[1], id)) {
+      if (!coverBackground.value) await toggleBackground()
+      msg('已设置高清背景')
+    }
+  } catch {
+    msg('无法读取图片，请选择有效的高清图片')
+  }
+}
+async function toggleBackground() {
+  try {
+    const config = await invoke('setting', { coverBackground: !coverBackground.value })
+    coverBackground.value = config.coverBackground
+  } catch (e) {
+    msg(e)
+  }
+}
 const savedTheme = ref(themes[0][1]),
   draft = ref(savedTheme.value)
-const appearance = computed(() => paletteFor(panel.value === 'theme' ? draft.value : savedTheme.value))
+const appearance = computed(() =>
+  paletteFor(panel.value === 'theme' ? draft.value : savedTheme.value),
+)
 const themeVars = computed(() => {
   const [, bg, accent, hue] = appearance.value
   return {
@@ -215,6 +315,7 @@ async function act(op, arg = '', id = selected.value) {
   }
 }
 function go(key) {
+  featuredId.value = null
   active.value = key
   selected.value = 0
   query.value = ''
@@ -332,7 +433,7 @@ async function retry(r) {
 }
 let lookup = 0
 const source = ref('auto')
-const sources = { auto: '自动补查', bgm: '番组计划', vndb: 'VNDB（视觉小说数据库）' }
+const sources = { auto: '全游戏检索', bgm: '番组计划', vndb: 'VNDB（视觉小说数据库）' }
 const provider = (id) => (id < 0 ? 'VNDB（视觉小说数据库）' : '番组计划')
 function changeSource(key) {
   source.value = key
@@ -343,20 +444,28 @@ async function find() {
   notice.value = ''
   choices.value = []
   looking.value = true
-  try {
-    const items = await invoke('search', { keyword: keyword.value, source: source.value })
-    if (s === lookup) {
-      choices.value = items
-      if (!items.length) notice.value = '没有找到匹配的游戏，请换个名称。'
-    }
-  } catch (e) {
-    if (s === lookup) notice.value = String(e)
-  } finally {
-    if (s === lookup) looking.value = false
+  const keys = source.value === 'auto' ? ['bgm', 'vndb'] : [source.value]
+  const results = await Promise.allSettled(
+    keys.map((key) => invoke('search', { keyword: keyword.value, source: key })),
+  )
+  if (s !== lookup) return
+  looking.value = false
+  const errors = []
+  const groups = results.map((result) => {
+    if (result.status === 'fulfilled') return result.value
+    errors.push(String(result.reason))
+    return []
+  })
+  // 两站交替显示，保留各自的相关性排序。
+  for (let i = 0; i < Math.max(...groups.map((group) => group.length)); i++) {
+    for (const group of groups) if (group[i]) choices.value.push(group[i])
   }
+  notice.value =
+    [...new Set(errors)].join(' ') ||
+    (choices.value.length ? '' : '没有找到匹配的游戏，请换个名称。')
 }
 function match() {
-  source.value = detail.value.subject < 0 ? 'vndb' : 'auto'
+  source.value = 'auto'
   keyword.value = name(detail.value)
   modal('match')
   find()
@@ -367,16 +476,32 @@ async function bind(i) {
     msg('正在获取作品资料')
   }
 }
-async function play() {
+async function play(id) {
   if (busy.value) return
   busy.value = true
-  if (await act('play')) msg('已启动游戏')
+  if (await act('play', '', id)) msg('已启动游戏')
   busy.value = false
 }
 async function refresh(all = false) {
   if (await act(all ? 'refreshAll' : 'refresh')) msg(all ? '已安排刷新游戏资料' : '正在刷新资料')
 }
 function shortcuts(e) {
+  if (
+    cinema.value &&
+    !panel.value &&
+    !e.target.closest('input,select') &&
+    !e.altKey &&
+    !e.ctrlKey
+  ) {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault()
+      stepGame(e.key === 'ArrowLeft' ? -1 : 1)
+      nextTick(() =>
+        strip.value?.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true }),
+      )
+    }
+    if (e.key === 'Enter' && featured.value && !e.target.closest('button')) openGame(featured.value)
+  }
   if (e.key === 'Escape' && !panel.value) {
     if (menu.value) menu.value = ''
     else if (detail.value) back()
@@ -395,6 +520,7 @@ onMounted(async () => {
   await load()
   invoke('setting', { sort: null, theme: null })
     .then((s) => {
+      coverBackground.value = s.coverBackground !== false
       if (sorts.includes(s.sort)) sort.value = s.sort
       if (/^#[a-f0-9]{6}$/i.test(s.theme)) savedTheme.value = s.theme.toLowerCase()
     })
@@ -408,53 +534,101 @@ onMounted(async () => {
 })
 </script>
 <template>
-  <div class="shell" @click="menu = ''" :style="themeVars">
+  <div
+    class="shell"
+    :class="{ light: appearance[1] === '#ffffff', cinema }"
+    @click="menu = ''"
+    :style="themeVars"
+  >
+    <div v-if="cinema" :key="artworkKey" class="cinema-art" aria-hidden="true">
+      <template v-if="featured && artwork">
+        <img :src="artwork" alt="" @load="showArtwork" /><canvas v-cover-size hidden></canvas>
+      </template>
+      <Gamepad2 v-else />
+    </div>
     <aside>
-      <div class="brand" data-tauri-drag-region><img src="/logo.svg" />Gplay</div>
+      <div class="brand" data-tauri-drag-region>
+        <img src="/mascot.png" alt="" draggable="false" /><span>Gplay</span>
+      </div>
       <nav>
-        <button v-for="[id, n, i] in nav" :key="id" :class="{ active: active === id }" @click="go(id)">
-          <component :is="i" />{{ n }}<small>{{ count(id) }}</small>
+        <button
+          v-for="[id, n, i] in nav"
+          :key="id"
+          :title="n"
+          :class="{ active: active === id }"
+          @click="go(id)"
+        >
+          <component :is="i" />{{ n }}<small v-if="count(id)">{{ count(id) }}</small>
         </button>
-        <h4>游玩状态</h4>
-        <button v-for="(s, i) in status" :key="s" :class="{ active: active === i }" @click="go(i)">
+        <h4>进度</h4>
+        <button
+          v-for="(s, i) in status"
+          :key="s"
+          :title="s"
+          :class="{ active: active === i }"
+          @click="go(i)"
+        >
           <component :is="icons[i]" :class="'dot d' + i" />{{ s
           }}<small v-if="count(i)">{{ count(i) }}</small>
         </button>
         <h4>
-          自定义分类<button title="新建分类" @click="tagDialog(false)">
+          分类<button
+            v-if="db.tags.length"
+            aria-label="新建分类"
+            title="新建分类"
+            @click="tagDialog(false)"
+          >
             <Plus />
           </button>
         </h4>
         <button
           v-for="t in db.tags"
           :key="t"
+          :title="t"
           :class="{ active: active === 'tag:' + t }"
           @click="go('tag:' + t)"
         >
           <Folder /><span class="cut">{{ t }}</span
-          ><small>{{ count('tag:' + t) }}</small>
+          ><small v-if="count('tag:' + t)">{{ count('tag:' + t) }}</small>
         </button>
-        <button v-if="!db.tags.length" class="create" @click="tagDialog(false)"><Plus />新建分类</button>
+        <button v-if="!db.tags.length" class="create" title="新建分类" @click="tagDialog(false)">
+          <Plus />新建分类
+        </button>
       </nav>
       <footer>
-        <button @click="openTheme"><Palette />主题外观<small class="theme-dot"></small></button>
-        <button @click="modal('settings')">
-          <Settings2 />设置<small v-if="db.pending.length"><LoaderCircle class="spin" /></small>
+        <button title="主题" @click="openTheme"><Palette />主题</button>
+        <button title="设置" @click="modal('settings')">
+          <LoaderCircle v-if="db.pending.length" class="spin" /><Settings2 v-else />设置
         </button>
       </footer>
     </aside>
-    <section class="body">
+    <section class="body" :class="{ illustrated: backdrop }">
+      <div v-if="backdrop" :key="artworkKey" class="backdrop" aria-hidden="true">
+        <img :src="backdrop" alt="" @load="enhanceCover" /><canvas v-cover-size hidden></canvas>
+      </div>
       <header data-tauri-drag-region>
         <button v-if="detail" @click="back()" class="back"><ArrowLeft />返回游戏库</button>
         <label v-else class="search"
           ><Search /><input
             ref="searchBox"
             v-model="query"
-            placeholder="搜索游戏"
+            placeholder="搜索游戏库"
             aria-label="搜索游戏"
           /><button v-if="query" @click="query = ''"><X /></button><kbd v-else>Ctrl F</kbd></label
         >
         <div class="grow" data-tauri-drag-region></div>
+        <button
+          v-if="detail"
+          class="background-toggle"
+          :aria-pressed="coverBackground"
+          :title="coverBackground ? '关闭所有游戏的封面背景' : '开启所有游戏的封面背景'"
+          @click="toggleBackground"
+        >
+          <Wallpaper />封面背景
+        </button>
+        <button v-if="!detail && games.length" class="primary add-game" @click="modal('import')">
+          <Plus />导入游戏
+        </button>
         <button title="最小化" @click="win.minimize()"><Minus /></button
         ><button title="最大化或还原" @click="win.toggleMaximize()"><Square /></button
         ><button class="close" title="关闭到系统托盘" @click="win.close()"><X /></button>
@@ -463,7 +637,58 @@ onMounted(async () => {
         <div v-if="db.warning" class="warn">{{ db.warning }}</div>
         <template v-if="!ready"><LoaderCircle class="spin" /></template>
         <template v-else-if="!detail">
-          <div class="bar">
+          <section v-if="cinema && featured" class="spotlight">
+            <h2 :title="name(featured)">{{ name(featured) }}</h2>
+            <p v-if="featured.original && featured.original !== name(featured)" class="cut">
+              {{ featured.original }}
+            </p>
+            <div class="film-meta">
+              <span v-if="featured.score"
+                ><Star fill="currentColor" />{{ featured.score.toFixed(1) }}</span
+              >
+              <span v-if="featured.date">{{ featured.date }}</span>
+              <span>{{ status[featured.status] }}</span>
+              <span><Clock3 />{{ pretty(featured.seconds) }}</span>
+            </div>
+            <div class="row">
+              <button
+                class="primary"
+                @click="play(featured.id)"
+                :disabled="busy || featured.running"
+              >
+                <Play fill="currentColor" />{{
+                  featured.running ? '运行中' : featured.last ? '继续游玩' : '开始游戏'
+                }}
+              </button>
+              <button class="glass" @click="openGame(featured)">详情<ChevronRight /></button>
+              <button
+                class="glass"
+                title="切换收藏"
+                :aria-pressed="featured.fav"
+                :class="{ liked: featured.fav }"
+                @click="act('favorite', '', featured.id)"
+              >
+                <Heart />
+              </button>
+            </div>
+          </section>
+          <div v-if="recent && !cinema" class="recent">
+            <button class="resume-title" @click="openGame(recent)">
+              <img v-if="covers[recent.cover]" :src="covers[recent.cover]" alt="" />
+              <Gamepad2 v-else />
+              <span class="grow"
+                ><small class="chapter">{{ recent.last ? '最近游玩' : '最近添加' }}</small>
+                <b class="cut">{{ name(recent) }}</b>
+                <span class="resume-time"><Clock3 />{{ pretty(recent.seconds) }}</span></span
+              >
+            </button>
+            <button class="glass" @click="play(recent.id)" :disabled="busy || recent.running">
+              <Play fill="currentColor" />{{
+                recent.running ? '运行中' : recent.last ? '继续游玩' : '开始游戏'
+              }}
+            </button>
+          </div>
+          <div v-if="games.length || active !== 'all' || query" class="bar">
             <h1>
               {{ title }}<span>{{ list.length }}</span>
             </h1>
@@ -480,7 +705,17 @@ onMounted(async () => {
               <button title="刷新全部资料" class="round" @click="refresh(true)">
                 <RefreshCw :class="{ spin: db.pending.length }" />
               </button>
-              <button class="primary" @click="modal('import')"><Plus />导入游戏</button>
+              <div class="view-switch">
+                <button title="海报视图" :aria-pressed="view === 'grid'" @click="view = 'grid'">
+                  <LayoutGrid />
+                </button>
+                <button title="列表视图" :aria-pressed="compact" @click="view = 'list'">
+                  <List />
+                </button>
+                <button title="沉浸视图" :aria-pressed="cinema" @click="view = 'cinema'">
+                  <GalleryHorizontalEnd />
+                </button>
+              </div>
             </template>
             <button
               v-if="String(active).startsWith('tag:')"
@@ -492,15 +727,18 @@ onMounted(async () => {
             </button>
           </div>
           <div v-if="!games.length && active === 'all' && !query" class="welcome">
-            <Night />
-            <div class="shade"></div>
             <div class="intro">
-              <div class="eyebrow"><Sparkles />欢迎使用 Gplay</div>
-              <h2>从第一部游戏开始</h2>
-              <p>将电脑里的游戏加入收藏库，<br />在这里查看作品资料，记录每一段游玩时光。</p>
-              <div class="row">
-                <button class="primary" @click="choose(false)"><FilePlus2 />单个导入</button
-                ><button class="glass" @click="choose(true)"><FolderOpen />扫描文件夹</button>
+              <div class="peek"><img src="/mascot.png" alt="" draggable="false" /></div>
+              <h2>游戏库还是空的</h2>
+              <div class="import-options">
+                <button @click="choose(false)">
+                  <FilePlus2 /><span>单个导入<small>选择游戏启动程序</small></span
+                  ><ChevronRight />
+                </button>
+                <button @click="choose(true)">
+                  <FolderOpen /><span>扫描文件夹<small>批量查找本地游戏</small></span
+                  ><ChevronRight />
+                </button>
               </div>
             </div>
           </div>
@@ -509,7 +747,32 @@ onMounted(async () => {
             <h3>{{ query ? '没有找到相关游戏' : '这里还没有游戏' }}</h3>
             <button class="plain" @click="go('all')">查看全部游戏 <ArrowRight /></button>
           </div>
-          <div v-else class="grid">
+          <div v-else-if="cinema" class="film-row">
+            <button v-if="list.length > 1" class="film-prev" title="上一款" @click="stepGame(-1)">
+              <ChevronLeft />
+            </button>
+            <div class="film-strip" ref="strip" @wheel="wheelStrip">
+              <button
+                v-for="g in list"
+                :key="g.id"
+                :title="name(g)"
+                :aria-label="name(g)"
+                :aria-pressed="featured.id === g.id"
+                @click="featuredId = g.id"
+                @dblclick="openGame(g)"
+                @keydown.enter.prevent="openGame(g)"
+              >
+                <img v-if="covers[g.cover]" :src="covers[g.cover]" loading="lazy" alt="" />
+                <span v-else class="placeholder"
+                  ><Gamepad2 /><b>{{ name(g) }}</b></span
+                >
+              </button>
+            </div>
+            <button v-if="list.length > 1" class="film-next" title="下一款" @click="stepGame(1)">
+              <ChevronRight />
+            </button>
+          </div>
+          <div v-else class="grid" :class="{ compact }">
             <article v-for="g in list" :key="g.id">
               <button class="card" @click="openGame(g)">
                 <div class="poster">
@@ -523,10 +786,12 @@ onMounted(async () => {
                   ><span v-else-if="waiting(g)" class="badge">待匹配</span>
                 </div>
                 <b class="cut" :title="name(g)">{{ name(g) }}</b>
+                <span v-if="compact" class="list-status"
+                  ><component :is="icons[g.status]" />{{ status[g.status] }}</span
+                >
                 <div class="meta">
                   <span :title="g.subject ? provider(g.subject) : ''"
-                    ><Star />{{ g.score ? g.score.toFixed(1) : '暂无评分'
-                    }}{{ g.subject < 0 ? ' · VNDB' : '' }}</span
+                    ><Star />{{ g.score ? g.score.toFixed(1) : '暂无评分' }}</span
                   ><span><Clock3 />{{ pretty(g.seconds) }}</span>
                 </div>
               </button>
@@ -543,8 +808,12 @@ onMounted(async () => {
         </template>
         <template v-else>
           <div class="hero">
-            <img v-if="covers[detail.cover]" class="blur" :src="covers[detail.cover]" alt="" />
-            <img v-if="covers[detail.cover]" class="large" :src="covers[detail.cover]" alt="作品封面" />
+            <img
+              v-if="covers[detail.cover]"
+              class="large"
+              :src="covers[detail.cover]"
+              alt="作品封面"
+            />
             <div v-else class="large placeholder"><Gamepad2 />{{ detail.title }}</div>
             <div class="info">
               <span class="score"
@@ -555,13 +824,15 @@ onMounted(async () => {
                 ></span
               >
               <h2>{{ name(detail) }}</h2>
-              <p v-if="detail.original && detail.original !== name(detail)">{{ detail.original }}</p>
+              <p v-if="detail.original && detail.original !== name(detail)">
+                {{ detail.original }}
+              </p>
               <div class="row stats">
                 <Clock3 />累计游玩 {{ pretty(detail.seconds)
                 }}<span v-if="detail.running" class="on">正在计时</span>
               </div>
               <div class="row">
-                <button class="primary" @click="play" :disabled="busy || detail.running">
+                <button class="primary" @click="play(detail.id)" :disabled="busy || detail.running">
                   <Play fill="currentColor" />{{ detail.running ? '运行中' : '开始游戏' }}
                 </button>
                 <button
@@ -578,7 +849,8 @@ onMounted(async () => {
           </div>
           <div class="controls">
             <label class="sort glass"
-              ><component :is="icons[detail.status]" />{{ status[detail.status] }}<ChevronDown /><select
+              ><component :is="icons[detail.status]" />{{ status[detail.status]
+              }}<ChevronDown /><select
                 aria-label="切换游玩状态"
                 :value="detail.status"
                 @change="act('status', $event.target.value)"
@@ -599,7 +871,7 @@ onMounted(async () => {
           </div>
           <div v-if="detail.hint && !pending(detail.id)" class="warn">{{ detail.hint }}</div>
           <section class="summary">
-            <h3>作品简介</h3>
+            <h3 class="story-heading">作品简介</h3>
             <p>{{ detail.summary || '暂无简介' }}</p>
             <small v-if="detail.updated"
               >资料来自{{ provider(detail.subject) }} · 更新于
@@ -632,7 +904,9 @@ onMounted(async () => {
                 <p class="path">{{ r.pick }}</p>
                 <small v-if="r.reason">{{ r.reason }}</small>
                 <select v-if="r.state === '待选程序'" v-model="r.pick">
-                  <option v-for="p in r.paths" :key="p" :value="p">{{ p.split('\\').pop() }}</option>
+                  <option v-for="p in r.paths" :key="p" :value="p">
+                    {{ p.split('\\').pop() }}
+                  </option>
                 </select>
               </div>
               <button
@@ -677,7 +951,7 @@ onMounted(async () => {
             ><Pencil />
             <input aria-label="自定义背景色" type="color" v-model="draft" />
           </label>
-          <p class="helper">浅色会自动调暗，保持文字清晰。游戏详情页保留封面强调色。</p>
+          <p class="helper">选「纯白」可使用浅色界面。其他自定义浅色会自动调暗。</p>
           <div class="row">
             <button class="plain" @click="draft = themes[0][1]"><RotateCcw />恢复默认</button>
             <div class="grow"></div>
@@ -710,11 +984,11 @@ onMounted(async () => {
             class="row"
             @submit.prevent="act('alias', alias).then((ok) => ok && msg('已保存游戏名称'))"
           >
-            <input v-model="alias" maxlength="120" :placeholder="detail.name || detail.title" /><button
-              class="glass"
-            >
-              保存
-            </button>
+            <input
+              v-model="alias"
+              maxlength="120"
+              :placeholder="detail.name || detail.title"
+            /><button class="glass">保存</button>
           </form>
           <h3>自定义分类</h3>
           <div class="tags">
@@ -727,6 +1001,23 @@ onMounted(async () => {
               <Check v-if="detail.tags.includes(t)" />{{ t }}</button
             ><button class="plain" @click="tagDialog(false)"><Plus />新建分类</button>
           </div>
+          <h3>游戏背景</h3>
+          <input
+            ref="wallpaperPicker"
+            hidden
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            @change="setWallpaper"
+          />
+          <div class="row">
+            <button class="glass" @click="wallpaperPicker.click()">
+              <Wallpaper />选择高清背景
+            </button>
+            <button v-if="detail.wallpaper" class="plain" @click="act('wallpaper')">
+              恢复封面
+            </button>
+          </div>
+          <p>仅用于这款游戏的详情和沉浸视图。建议使用 1920 × 1080 或更大的横版图片。</p>
           <h3>启动程序</h3>
           <button class="opt path" @click="relink('path')">{{ detail.path }}<Pencil /></button>
           <h3>计时程序</h3>
@@ -790,8 +1081,7 @@ onMounted(async () => {
             </button>
           </form>
           <p v-if="looking">正在查询游戏资料…</p>
-          <p v-else-if="source === 'auto'">优先查番组计划，无结果时自动补查。也可切换来源。</p>
-          <p v-else-if="source === 'vndb'">仅展示有全年龄正式版的作品。评分按十分制显示。</p>
+          <p v-else>不限游戏类型和年龄分级，结果以资料源的收录和访问权限为准。</p>
           <p v-if="notice">{{ notice }}</p>
           <div class="rows">
             <button class="item candidate" v-for="c in choices" :key="c.id" @click="bind(c)">

@@ -1,32 +1,22 @@
 .shell {
-  --panel: color-mix(in srgb, var(--base), var(--lav) 9%);
-  --text: color-mix(in srgb, #b4b4c2, var(--lav) 18%);
-  --dim: color-mix(in srgb, #9798a8, var(--lav) 13%);
-  background:
-    radial-gradient(
-      ellipse at 72% -50%,
-      color-mix(in srgb, var(--base), var(--lav) 18%),
-      transparent 65%
-    ),
-    var(--base);
-  border-color: color-mix(in srgb, var(--base), var(--lav) 13%);
-}
-.shell aside {
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, var(--base), var(--lav) 10%),
-    color-mix(in srgb, var(--base), var(--lav) 4%) 50%,
-    color-mix(in srgb, var(--base), white 2%)
-  );
+  --panel: color-mix(in srgb, var(--base), white 6%);
+  --text: #b8bbbf;
+  --dim: #94979e;
+  --line: #ffffff12;
+  border-color: var(--line);
 }
 .shell .active,
 .shell .active:hover {
-  color: color-mix(in srgb, var(--lav), white 24%) !important;
-  background: color-mix(in srgb, var(--lav) 17%, transparent) !important;
+  color: var(--lav) !important;
+  background: color-mix(in srgb, var(--lav) 9%, transparent) !important;
 }
 .shell .hero {
   --accent: var(--game-color);
-  background: linear-gradient(140deg, color-mix(in srgb, var(--base), var(--lav) 21%), var(--panel));
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--base), var(--lav) 21%),
+    var(--panel)
+  );
 }
 .shell dialog,
 .shell select,
@@ -35,26 +25,11 @@
   background: var(--panel);
 }
 .shell .placeholder {
-  background: linear-gradient(155deg, color-mix(in srgb, var(--base), var(--lav) 39%), var(--panel));
-}
-.shell .brand img,
-.shell .night,
-.shell .shade,
-.shell .intro .glass {
-  filter: hue-rotate(var(--rotate)) saturate(var(--saturation));
-}
-.shell .eyebrow {
-  color: color-mix(in srgb, var(--lav), white 23%);
-}
-.shell footer {
-  padding: 9px 14px;
-}
-.theme-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--lav);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lav) 14%, transparent);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--base), var(--lav) 39%),
+    var(--panel)
+  );
 }
 .palette-grid {
   display: grid;
@@ -151,4 +126,694 @@
 .shell dialog:has(.palette-grid)::backdrop {
   background: #05051136;
   backdrop-filter: blur(2px);
+}
+/* 从头像取色，播放标记沿用发夹的形状 */
+.shell {
+  --pink: #ff96ac;
+  --text: #c1c7d7;
+  --dim: #969fb5;
+  --line: #d8e7ff18;
+  --wash: color-mix(in srgb, var(--lav) 7%, transparent);
+  background-image: radial-gradient(ellipse at 88% 0%, var(--wash), transparent 56%);
+}
+.shell aside {
+  background: color-mix(in srgb, var(--base), #07091a 24%);
+}
+.brand {
+  letter-spacing: -1px;
+  font-weight: 700;
+}
+.chapter::before,
+.story-heading::before,
+.dialog h2::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 10px;
+  background: var(--pink);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+nav h4 {
+  gap: 10px;
+  letter-spacing: 1px;
+}
+
+nav .d1,
+.search:focus-within,
+.view-switch button[aria-pressed='true'] {
+  color: var(--lav);
+}
+nav .d2,
+nav button:nth-child(2):hover svg,
+.liked svg {
+  color: var(--pink);
+}
+.shell .active,
+.shell .active:hover {
+  background: linear-gradient(90deg, var(--wash), transparent), var(--wash) !important;
+}
+.shell .search,
+.shell form input {
+  background: #07091740;
+  border: 1px solid var(--line);
+}
+.shell .search:focus-within,
+.shell form input:focus {
+  border-color: var(--lav);
+}
+.shell .primary {
+  color: #112034;
+  font-weight: 600;
+}
+.shell .glass {
+  color: #e6ecfb;
+  background: #f4f7ff09;
+}
+.shell .glass:hover {
+  background: var(--wash);
+  border-color: var(--lav);
+}
+.shell .glass.liked svg {
+  color: var(--pink);
+}
+
+/* 空库和导入选项 */
+.welcome {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+}
+.intro {
+  width: min(358px, 90%);
+  text-align: center;
+  padding: 20px 0 6vh;
+}
+.peek {
+  height: 80px;
+  overflow: hidden;
+  position: relative;
+}
+.peek::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--lav), transparent);
+}
+.peek img {
+  width: 96px;
+  transform: rotate(-7deg);
+  transition: transform 0.25s ease-out;
+}
+.peek:hover img {
+  transform: rotate(4deg) translateY(-6px);
+}
+.intro h2 {
+  margin: 21px 0 26px;
+  font-size: 21px;
+  font-weight: 550;
+  letter-spacing: 1px;
+}
+.import-options {
+  display: grid;
+  gap: 12px;
+}
+.import-options button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 14px 20px;
+  gap: 16px;
+  background: #dce8ff06;
+  border: 1px solid var(--line);
+  color: #eef3ff;
+  border-radius: 12px;
+  font-size: 15px;
+}
+.import-options button svg:first-child {
+  color: var(--lav);
+  width: 22px;
+  height: 22px;
+}
+.import-options button:last-child svg:first-child {
+  color: var(--pink);
+}
+.import-options button svg:last-child {
+  margin-left: auto;
+  color: var(--dim);
+  width: 16px;
+}
+.import-options small {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  letter-spacing: 0.4px;
+}
+.import-options button:is(:hover, :focus-visible) {
+  background: var(--wash);
+  border-color: color-mix(in srgb, var(--lav) 45%, transparent);
+}
+
+/* 游戏库和详情 */
+.recent {
+  padding: 14px 22px 14px 16px;
+  margin-bottom: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(105deg, var(--wash), #ffffff02 62%, #ff96ac0b);
+}
+.resume-title {
+  flex: 1;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 18px;
+}
+.resume-title:hover {
+  background: none;
+}
+.resume-title img,
+.resume-title > svg {
+  width: 61px;
+  height: 82px;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.resume-title > svg {
+  padding: 14px;
+  background: var(--wash);
+}
+.chapter,
+.resume-time,
+.story-heading,
+.dialog h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.chapter {
+  color: var(--lav);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.resume-title b {
+  display: block;
+  color: #f4f6fc;
+  font-size: 18px;
+  margin: 5px 0;
+}
+.resume-title:hover b {
+  color: var(--lav);
+}
+.resume-time {
+  color: var(--dim);
+  font-size: 12px;
+  gap: 6px;
+}
+.resume-time svg,
+.recent .glass svg {
+  width: 14px;
+  height: 14px;
+}
+.recent .glass {
+  color: var(--lav);
+  font-size: 13px;
+  min-height: 36px;
+}
+.grid:not(.compact) .poster::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--line);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.grid:not(.compact) .card:hover .poster::after {
+  border-color: var(--lav);
+}
+.shell .card:hover b,
+.shell .compact .card:hover .list-status {
+  color: var(--lav);
+}
+.shell .compact .card:hover,
+.shell .candidate:hover {
+  background: var(--wash);
+}
+.shell .placeholder {
+  background: linear-gradient(155deg, var(--wash), #ff96ac0d), var(--panel);
+  color: var(--text);
+}
+.shell .placeholder svg,
+.blank > svg {
+  color: var(--lav);
+}
+.hero:after {
+  background: linear-gradient(
+    100deg,
+    #0b10245c,
+    color-mix(in srgb, var(--base) 90%, transparent) 72%
+  );
+  border-color: var(--line);
+}
+.story-heading::after {
+  content: '';
+  width: 54px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--pink), transparent);
+}
+.summary h3,
+.dialog h2 {
+  letter-spacing: 0.7px;
+}
+.shell dialog {
+  background:
+    linear-gradient(135deg, var(--wash), transparent 45%), color-mix(in srgb, var(--base), white 4%);
+  border: 1px solid #e0eeff20;
+  border-radius: 16px;
+}
+.dialog h2::before,
+.story-heading::before {
+  width: 9px;
+  height: 12px;
+}
+.shell .source-picker {
+  background: #0709164d;
+}
+.shell .source-picker button {
+  font-size: 12px;
+}
+.shell .palette-grid {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.shell .swatch {
+  height: 43px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .peek img,
+  .card {
+    transition: none;
+  }
+  .peek:hover img,
+  .card:hover {
+    transform: none;
+  }
+}
+
+/* 纯白主题 */
+.shell.light {
+  color-scheme: light;
+  color: #172238;
+  --panel: #fff;
+  --pink: #c44467;
+  --text: #38465c;
+  --dim: #606d80;
+  --line: #dbe2ea;
+  --paper: #fff;
+  --canvas: #f3f5f9;
+  --inset: #edf1f6;
+  --lift: 0 2px 4px #22385606, 0 6px 18px #22385608;
+  --wash: #08796610;
+  background: #fff;
+}
+.light * {
+  scrollbar-color: #c4cbd4 transparent;
+}
+.light aside {
+  background: #e8edf4;
+  border-color: #d6dfe9;
+}
+.light .body {
+  background: var(--canvas);
+}
+.light header {
+  background: var(--paper);
+  box-shadow: 0 2px 8px #26365304;
+}
+.light nav button.active {
+  background: #d1eee7 !important;
+  color: #056552 !important;
+  box-shadow: inset 3px 0 #15937e;
+}
+.light nav button:hover,
+.light footer button:hover {
+  background: #ffffffa6;
+}
+.light nav h4 {
+  color: #596980;
+}
+.light footer {
+  border-color: #d4dde8;
+}
+.light dialog,
+.light .import-options button,
+.light .grid.compact,
+.light .grid:not(.compact) .card,
+.light .recent,
+.light .summary,
+.light .controls {
+  background: var(--paper);
+  box-shadow: var(--lift);
+}
+.light .import-options button {
+  border-color: #e1e7ee;
+  gap: 14px;
+  padding: 14px 16px;
+}
+.light .import-options button svg:first-child {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  background: #e3f6ef;
+  border-radius: 11px;
+}
+.light .import-options button:last-child svg:first-child {
+  background: #fcebf0;
+}
+.light .import-options button:is(:hover, :focus-visible) {
+  background: var(--paper);
+  border-color: #90cebf;
+  box-shadow: 0 5px 18px #1b6d5e16;
+}
+.light .recent {
+  background: linear-gradient(110deg, #e1f4f0 0%, #fbfefd 53%, #fff);
+  border-color: #d5e6e5;
+}
+.light .recent .glass {
+  background: #087966;
+  border-color: transparent;
+  color: #fff;
+}
+.light .recent .glass:hover {
+  background: #056451;
+}
+.light .resume-title:hover {
+  background: none;
+}
+.light .grid:not(.compact) {
+  row-gap: 20px;
+}
+.light .grid:not(.compact) .card {
+  padding: 8px 8px 12px;
+  border: 1px solid #e2e7ef;
+  border-radius: 16px;
+}
+.light .grid:not(.compact) .card:hover {
+  box-shadow: 0 9px 22px #21344e1c;
+}
+.light .grid:not(.compact) .fav {
+  top: 17px;
+  right: 17px;
+}
+.light .grid:not(.compact) .meta,
+.light .grid:not(.compact) .card b.cut {
+  padding: 0 4px;
+}
+.light .poster {
+  box-shadow: none;
+}
+.light .grid.compact {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 0 8px;
+}
+.light .compact article:last-child {
+  border: 0;
+}
+.light .compact .card {
+  border-radius: 7px;
+}
+.light .opt,
+.light .color-row,
+.light .palette-grid button {
+  background: #f6f8fb;
+}
+.light .glass {
+  background: var(--paper);
+}
+.light .opt:hover,
+.light .glass:hover {
+  background: #e4f5f1;
+}
+.light .controls,
+.light .summary {
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.light .summary {
+  padding: 22px 24px;
+}
+.light .illustrated {
+  --base: var(--canvas);
+}
+.light .illustrated header {
+  background: #fffffff0;
+}
+.light .illustrated .controls {
+  background: #ffffffba;
+}
+.light .illustrated .summary {
+  background: linear-gradient(105deg, #ffffffe8, #ffffffbd 65%, #ffffff70);
+}
+.light .illustrated .glass {
+  background: #ffffffbd;
+}
+.light .illustrated .glass:hover {
+  background: #def4ed;
+}
+.light .background-toggle[aria-pressed='true'] {
+  background: #e1f4ef;
+  border-color: #bfdfd8;
+}
+@media (max-width: 960px) {
+  .light .controls {
+    padding: 9px;
+  }
+}
+.light dialog,
+.light .opt,
+.light .glass,
+.light .color-sample,
+.light .color-row {
+  border-color: var(--line);
+}
+.light dialog,
+.light .toast {
+  box-shadow: 0 12px 48px #10244522;
+}
+.light dialog::backdrop {
+  background: #10244538;
+}
+.light button:hover,
+.light .sort:hover,
+.light .color-row:hover {
+  background: var(--wash);
+  color: var(--lav);
+}
+.light .close:hover {
+  background: #c44467;
+  color: white;
+}
+.light .search,
+.light form input,
+.light .view-switch,
+.light .source-picker {
+  background: var(--inset);
+}
+.light .search input,
+.light .resume-title b,
+.light .card,
+.light .opt,
+.light .import-options button {
+  color: #172238;
+}
+.light .glass,
+.light .score small,
+.light .score span,
+.light .stats,
+.light .create {
+  color: var(--text);
+}
+.light .view-switch button[aria-pressed='true'],
+.light .source-picker button.active {
+  background: white !important;
+  box-shadow: 0 1px 5px #19284018;
+}
+.light input::placeholder {
+  color: var(--dim);
+}
+.light .body:not(.illustrated) .hero {
+  --accent: var(--lav);
+  background: linear-gradient(110deg, #dbeeea, #fff 68%);
+  box-shadow: var(--lift);
+  border: 1px solid var(--line);
+}
+.light .hero::after {
+  background: none;
+}
+.light .primary {
+  background: var(--lav);
+  color: white;
+}
+.light .primary:hover {
+  background: #056451;
+}
+.light .card:hover {
+  background: transparent;
+}
+.light .meta span:first-child,
+.light .score,
+.light .inline,
+.light .warn {
+  color: #946107;
+}
+.light .score span {
+  border-color: var(--line);
+}
+.light .danger {
+  color: #b52f53;
+}
+.light .on {
+  color: var(--lav);
+}
+.light .fav:not(.compact .fav) {
+  background: #142139bf;
+  color: white;
+}
+.light .liked svg {
+  color: #e44870;
+}
+.light .palette-grid button[aria-pressed='true'] {
+  color: var(--lav);
+  border-color: var(--lav);
+}
+.light .swatch svg {
+  background: #172238;
+  color: white;
+}
+
+.shell .palette-grid {
+  grid-template-columns: repeat(4, 1fr);
+}
+@media (max-height: 680px) {
+  .shell .swatch {
+    height: 26px;
+  }
+  .shell .palette-grid {
+    gap: 5px;
+    margin-bottom: 12px;
+  }
+  .dialog:has(.palette-grid) {
+    padding: 18px 24px;
+  }
+}
+
+/* 封面留在内容区右侧，滚动简介时保持原位。 */
+header .background-toggle {
+  width: auto;
+  margin-right: 18px;
+  padding: 0 12px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+}
+.background-toggle[aria-pressed='true'] {
+  color: var(--lav);
+  background: var(--wash);
+}
+.illustrated {
+  position: relative;
+  isolation: isolate;
+  background: var(--base);
+}
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.backdrop img,
+.backdrop canvas {
+  position: absolute;
+  right: 0;
+  width: 78%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  mask-image: linear-gradient(90deg, transparent, #0002 24%, #0005 43%, #000 66%);
+}
+.backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--base) 50%, transparent),
+    transparent 15%,
+    transparent 58%,
+    color-mix(in srgb, var(--base) 35%, transparent)
+  );
+}
+.illustrated header {
+  background: color-mix(in srgb, var(--base) 80%, transparent);
+}
+.shell .illustrated .hero {
+  background: none;
+  padding: 12px 0;
+  gap: clamp(20px, 2.5vw, 40px);
+}
+.illustrated .hero::after {
+  display: none;
+}
+.illustrated .large {
+  width: clamp(132px, 15vw, 224px);
+}
+.illustrated .info {
+  width: 43%;
+}
+.illustrated .info h2 {
+  font-size: clamp(21px, 2vw, 35px);
+}
+.illustrated .info .row {
+  flex-wrap: wrap;
+}
+.illustrated .controls,
+.illustrated .summary,
+.illustrated .warn {
+  background: color-mix(in srgb, var(--base) 67%, transparent);
+  backdrop-filter: none;
+}
+.illustrated .glass {
+  backdrop-filter: none;
+}
+.illustrated .controls,
+.illustrated .summary,
+.illustrated .warn {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 16px;
+}
+.illustrated .summary {
+  background: linear-gradient(
+    105deg,
+    color-mix(in srgb, var(--base) 86%, transparent),
+    color-mix(in srgb, var(--base) 71%, transparent) 65%,
+    color-mix(in srgb, var(--base) 42%, transparent)
+  );
+  padding: 22px 24px;
+}
+.illustrated .controls {
+  margin: 16px 0;
+}
+@media (max-width: 960px) {
+  .illustrated .controls {
+    padding: 9px;
+  }
+  .illustrated .info button.primary {
+    padding: 0 14px;
+  }
+  .illustrated .info {
+    width: 47%;
+  }
 }
