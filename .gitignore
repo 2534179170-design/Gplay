@@ -1,0 +1,13 @@
+/.tools/
+/node_modules/
+/dist/
+/release/
+/src-tauri/target/
+/src-tauri/gen/
+/Data/
+**/Data/
+*.log
+*.zip
+.env*
+*.pdb
+/.qa/

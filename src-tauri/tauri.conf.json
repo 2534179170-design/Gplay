@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Gplay",
+  "version": "0.1.0",
+  "identifier": "app.gplay.library",
+  "build": {
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Gplay",
+        "width": 1200,
+        "height": 782,
+        "minWidth": 860,
+        "minHeight": 600,
+        "center": true,
+        "decorations": false,
+        "backgroundColor": "#10111b"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data: https://lain.bgm.tv; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "icons/icon.ico"
+    ]
+  }
+}

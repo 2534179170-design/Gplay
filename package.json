@@ -1,0 +1,23 @@
+{
+  "name": "gplay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "icons": "node scripts/icons.mjs",
+    "desktop": "npm run build && cargo build --release --manifest-path src-tauri/Cargo.toml"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.5.0",
+    "lucide-vue-next": "^0.468.0",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@vitejs/plugin-vue": "^5.2.4",
+    "playwright-core": "^1.66.1",
+    "vite": "^6.4.1"
+  }
+}

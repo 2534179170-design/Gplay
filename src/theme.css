@@ -1,0 +1,154 @@
+.shell {
+  --panel: color-mix(in srgb, var(--base), var(--lav) 9%);
+  --text: color-mix(in srgb, #b4b4c2, var(--lav) 18%);
+  --dim: color-mix(in srgb, #9798a8, var(--lav) 13%);
+  background:
+    radial-gradient(
+      ellipse at 72% -50%,
+      color-mix(in srgb, var(--base), var(--lav) 18%),
+      transparent 65%
+    ),
+    var(--base);
+  border-color: color-mix(in srgb, var(--base), var(--lav) 13%);
+}
+.shell aside {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--base), var(--lav) 10%),
+    color-mix(in srgb, var(--base), var(--lav) 4%) 50%,
+    color-mix(in srgb, var(--base), white 2%)
+  );
+}
+.shell .active,
+.shell .active:hover {
+  color: color-mix(in srgb, var(--lav), white 24%) !important;
+  background: color-mix(in srgb, var(--lav) 17%, transparent) !important;
+}
+.shell .hero {
+  --accent: var(--game-color);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--base), var(--lav) 21%), var(--panel));
+}
+.shell dialog,
+.shell select,
+.shell option,
+.shell .toast {
+  background: var(--panel);
+}
+.shell .placeholder {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--base), var(--lav) 39%), var(--panel));
+}
+.shell .brand img,
+.shell .night,
+.shell .shade,
+.shell .intro .glass {
+  filter: hue-rotate(var(--rotate)) saturate(var(--saturation));
+}
+.shell .eyebrow {
+  color: color-mix(in srgb, var(--lav), white 23%);
+}
+.shell footer {
+  padding: 9px 14px;
+}
+.theme-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--lav);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--lav) 14%, transparent);
+}
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.palette-grid button {
+  padding: 5px 5px 7px;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  gap: 5px;
+}
+.palette-grid button[aria-pressed='true'] {
+  color: var(--tone);
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 9%, transparent);
+}
+.swatch {
+  height: 53px;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background:
+    radial-gradient(circle at 70% 35%, #ffffffaa 0 6%, transparent 7%),
+    linear-gradient(160deg, var(--swatch), var(--tone));
+}
+.swatch:before,
+.swatch:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--swatch);
+  clip-path: polygon(0 66%, 27% 41%, 70% 83%, 100% 51%, 100% 100%, 0 100%);
+  opacity: 0.6;
+}
+.swatch:after {
+  clip-path: polygon(0 72%, 36% 88%, 72% 58%, 100% 76%, 100% 100%, 0 100%);
+  opacity: 0.95;
+}
+.swatch svg {
+  position: absolute;
+  right: 6px;
+  bottom: 5px;
+  z-index: 1;
+  border-radius: 50%;
+  padding: 3px;
+  background: var(--tone);
+  color: #111;
+  stroke-width: 3;
+}
+.color-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  position: relative;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 11px;
+  background: #ffffff06;
+}
+.color-row:hover {
+  background: #ffffff0e;
+}
+.color-row:focus-within {
+  outline: 2px solid var(--lav);
+}
+.color-row input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.color-row code {
+  margin-left: auto;
+  color: var(--text);
+  font-size: 13px;
+}
+.color-sample {
+  width: 25px;
+  height: 25px;
+  border-radius: 7px;
+  border: 1px solid #fff4;
+}
+.dialog .helper {
+  font-size: 12px;
+  color: var(--text);
+}
+.shell dialog:has(.palette-grid)::backdrop {
+  background: #05051136;
+  backdrop-filter: blur(2px);
+}
