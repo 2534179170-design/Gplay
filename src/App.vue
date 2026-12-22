@@ -21,13 +21,11 @@ import {
   FilePlus2,
   ArrowLeft,
   Star,
-  Play,
   Clock3,
   ChevronDown,
   ChevronRight,
   Check,
   Trash2,
-  Tag,
   ScanSearch,
   Power,
   Sparkles,
@@ -42,6 +40,7 @@ import {
   RotateCcw,
 } from 'lucide-vue-next'
 import Night from './Night.vue'
+import GameDetail from './GameDetail.vue'
 import { themes, paletteFor } from './themes.js'
 
 const win = getCurrentWindow()
@@ -408,8 +407,19 @@ onMounted(async () => {
 })
 </script>
 <template>
-  <div class="shell" @click="menu = ''" :style="themeVars">
-    <aside>
+  <div
+    class="shell"
+    :class="{ reading: detail, light: appearance[1] === '#ffffff' }"
+    @click="menu = ''"
+    :style="themeVars"
+  >
+    <img
+      v-if="detail && covers[detail.cover] && appearance[1] !== '#ffffff'"
+      :src="covers[detail.cover]"
+      class="ambient"
+      alt=""
+    />
+    <aside v-if="!detail">
       <div class="brand" data-tauri-drag-region><img src="/logo.svg" />Gplay</div>
       <nav>
         <button v-for="[id, n, i] in nav" :key="id" :class="{ active: active === id }" @click="go(id)">
@@ -455,6 +465,9 @@ onMounted(async () => {
           /><button v-if="query" @click="query = ''"><X /></button><kbd v-else>Ctrl F</kbd></label
         >
         <div class="grow" data-tauri-drag-region></div>
+        <button v-if="detail" class="quick-theme" title="主题外观" @click="openTheme">
+          <Palette />
+        </button>
         <button title="最小化" @click="win.minimize()"><Minus /></button
         ><button title="最大化或还原" @click="win.toggleMaximize()"><Square /></button
         ><button class="close" title="关闭到系统托盘" @click="win.close()"><X /></button>
@@ -541,72 +554,24 @@ onMounted(async () => {
             </article>
           </div>
         </template>
-        <template v-else>
-          <div class="hero">
-            <img v-if="covers[detail.cover]" class="blur" :src="covers[detail.cover]" alt="" />
-            <img v-if="covers[detail.cover]" class="large" :src="covers[detail.cover]" alt="作品封面" />
-            <div v-else class="large placeholder"><Gamepad2 />{{ detail.title }}</div>
-            <div class="info">
-              <span class="score"
-                ><Star />{{ detail.score ? detail.score.toFixed(1) : '暂无评分' }}
-                <small v-if="detail.subject">{{ provider(detail.subject) }}</small><span
-                  v-if="detail.date"
-                  >{{ detail.date }}</span
-                ></span
-              >
-              <h2>{{ name(detail) }}</h2>
-              <p v-if="detail.original && detail.original !== name(detail)">{{ detail.original }}</p>
-              <div class="row stats">
-                <Clock3 />累计游玩 {{ pretty(detail.seconds)
-                }}<span v-if="detail.running" class="on">正在计时</span>
-              </div>
-              <div class="row">
-                <button class="primary" @click="play" :disabled="busy || detail.running">
-                  <Play fill="currentColor" />{{ detail.running ? '运行中' : '开始游戏' }}
-                </button>
-                <button
-                  class="glass"
-                  :class="{ liked: detail.fav }"
-                  title="切换收藏"
-                  @click="act('favorite')"
-                >
-                  <Heart />
-                </button>
-                <button class="glass" title="管理游戏" @click="edit"><Settings2 /></button>
-              </div>
-            </div>
-          </div>
-          <div class="controls">
-            <label class="sort glass"
-              ><component :is="icons[detail.status]" />{{ status[detail.status] }}<ChevronDown /><select
-                aria-label="切换游玩状态"
-                :value="detail.status"
-                @change="act('status', $event.target.value)"
-              >
-                <option v-for="(s, i) in status" :key="s" :value="i">{{ s }}</option>
-              </select></label
-            >
-            <button class="glass" @click="edit">
-              <Tag />{{ detail.tags.length ? '分类 · ' + detail.tags.length : '添加分类' }}
-            </button>
-            <div class="grow"></div>
-            <button :disabled="pending(detail.id)" @click="match">
-              <ScanSearch />{{ detail.subject ? '纠正匹配' : '匹配作品' }}
-            </button>
-            <button :disabled="pending(detail.id)" @click="refresh(false)">
-              <RefreshCw :class="{ spin: pending(detail.id) }" />刷新资料
-            </button>
-          </div>
-          <div v-if="detail.hint && !pending(detail.id)" class="warn">{{ detail.hint }}</div>
-          <section class="summary">
-            <h3>作品简介</h3>
-            <p>{{ detail.summary || '暂无简介' }}</p>
-            <small v-if="detail.updated"
-              >资料来自{{ provider(detail.subject) }} · 更新于
-              {{ new Date(detail.updated).toLocaleDateString('zh-CN') }}</small
-            >
-          </section>
-        </template>
+        <GameDetail
+          v-else
+          :key="detail.id"
+          :game="detail"
+          :cover="covers[detail.cover]"
+          :title="name(detail)"
+          :source="provider(detail.subject)"
+          :duration="pretty(detail.seconds)"
+          :statuses="status"
+          :pending="pending(detail.id)"
+          :busy="busy"
+          @status="act('status', $event)"
+          @play="play"
+          @edit="edit"
+          @favorite="act('favorite')"
+          @match="match"
+          @refresh="refresh(false)"
+        />
       </main>
     </section>
     <dialog ref="dlg" @cancel.prevent="!busy && modal('')" @click.self="!busy && modal('')">
@@ -677,7 +642,7 @@ onMounted(async () => {
             ><Pencil />
             <input aria-label="自定义背景色" type="color" v-model="draft" />
           </label>
-          <p class="helper">浅色会自动调暗，保持文字清晰。游戏详情页保留封面强调色。</p>
+          <p class="helper">纯白主题使用深色文字。其他浅色自定义背景会自动调暗。</p>
           <div class="row">
             <button class="plain" @click="draft = themes[0][1]"><RotateCcw />恢复默认</button>
             <div class="grow"></div>

@@ -8,6 +8,7 @@ export const themes = [
   ['琥珀橙', '#2e1f15', '#ffc485', 142],
   ['葡萄紫', '#251437', '#d7a1ff', 32],
   ['曜石黑', '#070809', '#d1d5e4', 0],
+  ['纯白', '#ffffff', '#604ed6', 0],
 ]
 
 export function paletteFor(hex) {

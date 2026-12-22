@@ -405,8 +405,7 @@ option {
   margin-top: 33px;
   gap: 13px;
 }
-.intro button,
-.hero button {
+.intro button {
   min-height: 45px;
   padding: 0 21px;
 }
@@ -569,111 +568,8 @@ article:hover .fav,
   color: var(--lav);
   padding: 6px;
 }
-.hero {
-  position: relative;
-  isolation: isolate;
-  border-radius: 20px;
-  overflow: hidden;
-  padding: clamp(20px, 3vw, 48px);
-  display: flex;
-  align-items: center;
-  gap: clamp(21px, 3.2vw, 52px);
-  background: linear-gradient(130deg, #363152, #1c1b31);
-}
-.blur {
-  position: absolute;
-  inset: -10%;
-  width: 120%;
-  height: 120%;
-  object-fit: cover;
-  filter: blur(25px);
-  z-index: -2;
-}
-.hero:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(95deg, #15122688, #10111dd9 76%);
-  z-index: -1;
-  border: 1px solid #ffffff0d;
-  border-radius: inherit;
-}
-.large {
-  width: clamp(151px, 17vw, 253px);
-  aspect-ratio: 0.71;
-  height: auto;
-  object-fit: cover;
-  flex-shrink: 0;
-  border-radius: 13px;
-  box-shadow: 0 9px 28px #0005;
-}
-.info {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.info h2 {
-  font-size: clamp(23px, 2.45vw, 40px);
-  line-height: 1.32;
-  margin: 11px 0;
-}
-.info p {
-  font-size: 13px;
-}
-.score {
-  font-size: 18px;
-  font-weight: 650;
-}
-.score span,
-.score small {
-  font-weight: 400;
-  font-size: 12px;
-  color: #cbc8d9;
-}
-.score span {
-  border-left: 1px solid #ffffff33;
-  padding-left: 10px;
-}
-.stats {
-  margin: 24px 0;
-  color: #dedceb;
-  font-size: 13px;
-  flex-wrap: wrap;
-}
-.info button.glass {
-  width: 44px;
-  padding: 0;
-}
-.info button.primary {
-  padding: 0 26px;
-}
-.controls {
-  margin: 22px 0;
-  flex-wrap: wrap;
-  gap: 11px;
-}
-.controls > * {
-  font-size: 13px;
-}
-.controls button:not(.glass) {
-  padding: 9px;
-}
-.controls svg {
-  width: 16px;
-}
-.summary {
-  border-top: 1px solid var(--line);
-  padding: 24px 0 12px;
-}
 h3 {
   font-size: 17px;
-}
-.summary p {
-  margin: 12px 0 20px;
-  line-height: 2.05;
-  white-space: pre-line;
-  color: #c5c6d7;
-  user-select: text;
-  overflow-wrap: anywhere;
 }
 .warn,
 .inline {
@@ -839,13 +735,6 @@ form input {
   }
   .intro button {
     padding: 0 15px;
-  }
-  .controls {
-    gap: 5px;
-  }
-  .controls button,
-  .controls .glass {
-    padding: 0 9px;
   }
 }
 @media (max-height: 680px) {

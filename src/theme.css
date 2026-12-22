@@ -24,10 +24,6 @@
   color: color-mix(in srgb, var(--lav), white 24%) !important;
   background: color-mix(in srgb, var(--lav) 17%, transparent) !important;
 }
-.shell .hero {
-  --accent: var(--game-color);
-  background: linear-gradient(140deg, color-mix(in srgb, var(--base), var(--lav) 21%), var(--panel));
-}
 .shell dialog,
 .shell select,
 .shell option,
@@ -58,7 +54,7 @@
 }
 .palette-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
   margin-bottom: 20px;
 }
@@ -75,7 +71,7 @@
   background: color-mix(in srgb, var(--tone) 9%, transparent);
 }
 .swatch {
-  height: 53px;
+  height: 38px;
   width: 100%;
   position: relative;
   overflow: hidden;

@@ -8,7 +8,7 @@ import { createServer } from 'node:net'
 const root = resolve('.qa', String(Date.now()))
 mkdirSync(root, { recursive: true })
 let exe = join(root, 'Gplay.exe')
-copyFileSync('src-tauri/target/release/Gplay.exe', exe)
+copyFileSync(join(process.env.CARGO_TARGET_DIR || 'src-tauri/target', 'release', 'Gplay.exe'), exe)
 const socket = createServer()
 await new Promise((r) => socket.listen(0, '127.0.0.1', r))
 const port = socket.address().port
@@ -90,6 +90,41 @@ try {
   await page.waitForSelector('.hero')
   await page.waitForSelector('img.large', { timeout: 35000 })
   await snap('detail')
+  const checkPoster = async () => {
+    const img = await page.locator('img.large').evaluate((el) => ({
+      ratio: el.clientWidth / el.clientHeight,
+      real: el.naturalWidth / el.naturalHeight,
+      height: el.clientHeight,
+      fit: getComputedStyle(el).objectFit,
+      bottom: el.getBoundingClientRect().bottom,
+    }))
+    console.log('封面布局', img)
+    assert.ok(Math.abs(img.ratio - img.real) < 0.01 && img.fit === 'contain')
+    assert.ok(img.bottom <= page.viewportSize().height)
+    assert.ok(img.height > page.viewportSize().height * 0.65)
+    await page.locator('.hero .primary').waitFor()
+    const box = await page.locator('.hero .primary').boundingBox()
+    assert.ok(box.y + box.height <= page.viewportSize().height)
+  }
+  await checkPoster()
+  await page.setViewportSize({ width: 1200, height: 780 })
+  await snap('dark')
+  await checkPoster()
+  await page.locator('.art-open').click()
+  await page.waitForSelector('.cover-viewer[open]')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.cover-viewer', { state: 'hidden' })
+  await page.locator('.quick-theme').click()
+  await page.getByText('纯白', { exact: true }).click()
+  await snap('palette')
+  await page.getByText('保存主题', { exact: true }).click()
+  await page.waitForSelector('dialog', { state: 'hidden' })
+  assert.equal(await base(), 'rgb(255, 255, 255)')
+  await delay(4400)
+  await snap('white')
+  await checkPoster()
+  await page.setViewportSize({ width: 860, height: 600 })
+  await snap('compact')
   await page.getByText('纠正匹配', { exact: true }).click()
   await page.locator('dialog input').fill('planetarian')
   await page.locator('.source-picker button').last().click()
@@ -167,7 +202,7 @@ try {
   env.NO_PROXY = 'localhost,127.0.0.1'
   await start()
   await page.waitForSelector('.card .poster img')
-  assert.equal(await base(), 'rgb(40, 25, 57)')
+  assert.equal(await base(), 'rgb(255, 255, 255)')
   assert.equal(await page.locator('select[aria-label="游戏排序"]').inputValue(), '游戏名称')
   await page.locator('footer button').first().click()
   await page.getByText('恢复默认', { exact: true }).click()

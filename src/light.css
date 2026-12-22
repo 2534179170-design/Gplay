@@ -1,0 +1,240 @@
+.shell.light {
+  color-scheme: light;
+  background: #fff;
+  color: #202130;
+  border-color: #e4e5ee;
+  --panel: #fff;
+  --line: #e6e7ee;
+  --text: #54566a;
+  --dim: #66697e;
+  --hover: #f4f4fa;
+  --lav: #604bd4;
+  --accent: var(--lav);
+}
+.light aside,
+.shell.light dialog:not(.cover-viewer),
+.shell.light select,
+.shell.light option,
+.shell.light .toast {
+  background: white;
+}
+.light button:hover,
+.light .sort:hover {
+  color: #262338;
+  background: #f3f3f9;
+}
+.light .close:hover {
+  background: #bc3651;
+  color: white;
+}
+.light .active,
+.light .active:hover {
+  background: #eeebff !important;
+  color: #513db5 !important;
+}
+.light .create,
+.light .blank > svg,
+.light .search,
+.light .meta {
+  color: var(--dim);
+}
+.light .d0 {
+  color: #727588;
+}
+.light .d1,
+.light .on {
+  color: #128363;
+}
+.light .d2 {
+  color: #6853ce;
+}
+.light .d3 {
+  color: #aa5d22;
+}
+.light .theme-dot {
+  box-shadow: 0 0 0 4px #eeeaff;
+}
+.light .search,
+.light form input,
+.light .source-picker,
+.light h1 span,
+.light kbd {
+  background: #f6f7fa;
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.light input::placeholder {
+  color: #75788c;
+}
+.light .search input,
+.light form input,
+.light .card,
+.light .opt,
+.light .path {
+  color: #242535;
+}
+.light .search:focus-within,
+.light .sort:focus-within {
+  border-color: var(--lav);
+}
+.light .glass,
+.light .opt,
+.light .color-row {
+  color: #47495d;
+  background: #fff;
+  border: 1px solid #dedee8;
+}
+.light .glass:hover,
+.light .opt:hover,
+.light .color-row:hover {
+  background: var(--hover);
+  color: #34324a;
+}
+.light .primary {
+  background: var(--lav);
+  color: white;
+}
+.light .primary:hover {
+  background: #4c37b8;
+  color: white;
+}
+.light .fav:hover,
+.light .cover-viewer button:hover {
+  background: #272739;
+  color: white;
+}
+.light .liked svg {
+  color: #de3f69;
+}
+.light .poster,
+.light .art-open,
+.light .art-empty {
+  box-shadow:
+    0 20px 36px -16px #23203c30,
+    0 3px 10px #26234a10,
+    0 0 0 1px #1613320d;
+}
+.light .card:hover {
+  background: transparent;
+  color: var(--lav);
+}
+.light .meta span:first-child,
+.light .facts strong {
+  color: #935206;
+}
+.light .meta span:first-child svg,
+.light .facts .score svg {
+  color: #ee9e16;
+}
+.light .hero {
+  --accent: var(--lav);
+}
+.light .status-picker {
+  color: #5140ad;
+  background: #f0eeff;
+}
+.light .summary p {
+  color: #414353;
+}
+.light .stats b {
+  color: #272936;
+}
+.light .controls button:hover {
+  background: none;
+  color: var(--lav);
+}
+.light .placeholder,
+.light .art-empty {
+  background: linear-gradient(145deg, #f4f1ff, #e6e8f4);
+  color: #615784;
+}
+.light .art-open:hover {
+  background: white;
+}
+.light .toast,
+.light dialog:not(.cover-viewer) {
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 68px #15122e28;
+}
+.light dialog::backdrop {
+  background: #15132b33;
+}
+.light dialog.cover-viewer::backdrop {
+  background: #fffefaee;
+}
+.light .danger,
+.light .danger:hover {
+  color: #af2542;
+  background: #fff0f4;
+}
+.light .warn,
+.light .inline {
+  color: #87501a;
+  background: #fff6e6;
+}
+.light .palette-grid button[aria-pressed='true'] {
+  color: #4c39a4;
+  border-color: #6956d8;
+  background: #f0ecff;
+}
+.palette-grid button[style*='--swatch: #ffffff'] .swatch svg {
+  color: white;
+}
+.light .color-sample {
+  border-color: var(--line);
+}
+.light .swatch {
+  box-shadow: inset 0 0 0 1px #1614310a;
+}
+.light .welcome {
+  background: #fff;
+  box-shadow: 0 8px 26px #3231650b;
+}
+.light .welcome .night {
+  filter: saturate(0.78) brightness(1.28);
+}
+.light .welcome .shade {
+  background:
+    linear-gradient(95deg, #fff 1%, #ffffffed 27%, #ffffff38 67%, transparent),
+    linear-gradient(0deg, #ffffff52, transparent 50%);
+  border-color: var(--line);
+}
+.light .intro p {
+  color: #40425b;
+}
+.light .intro .eyebrow {
+  color: #5942c4;
+}
+.light .intro .glass {
+  background: #ffffffdb;
+  color: #2a2b3f;
+  border: 1px solid #d8d7e4;
+}
+.light .intro .glass:hover {
+  background: #fff;
+  color: #5140ad;
+}
+.light * {
+  scrollbar-color: #d1d1df transparent;
+}
+@media (max-height: 680px) {
+  .dialog:has(.palette-grid) {
+    padding: 18px 22px;
+  }
+  .dialog:has(.palette-grid) h2 {
+    margin-bottom: 5px;
+  }
+  .dialog:has(.palette-grid) p {
+    margin: 6px 0 12px;
+  }
+  .palette-grid {
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .swatch {
+    height: 30px;
+  }
+  .color-row {
+    padding: 8px;
+  }
+}
